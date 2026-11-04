@@ -1,177 +1,349 @@
 # Gastegi
 
-Control de gastos personales. App Flutter **local**: los datos viven en SQLite
-en el dispositivo, sin cuenta ni servidor.
+A personal expense tracker that keeps everything on your device. There is no account to create and
+no server: your data lives in a local SQLite database.
 
-```bash
-flutter pub get
-flutter run
-```
+- [Using Gastegi](#using-gastegi): what the app does and how to get started.
+- [Technical overview](#technical-overview): architecture, data model and how to build, test and
+  extend it.
 
 ---
 
-## Arquitectura
+## Using Gastegi
 
-Feature-First con tres capas por funcionalidad. La regla, en una frase:
-**organiza primero por funcionalidad y después por responsabilidad.**
+### Why Gastegi
+
+- **Private by design.** No sign-up and no cloud. Your expenses stay on your device, and the app
+  works without an internet connection.
+- **Quick to use.** Opening a new expense puts the cursor on the amount and brings up the keyboard,
+  so recording one takes a few taps.
+- **Clear about your month.** You can see how much you have spent, where it went and how close you
+  are to each budget.
+
+### Features
+
+#### Home
+
+- Total spent this month, compared with the previous month.
+- Donut chart of spending by category. Tap a slice or a legend row to open that category.
+- Daily spending trend for the current month, stacked by category.
+- Bar chart of the last 6 months, stacked by category.
+
+All three charts use the same colour for each category, so they can be read together.
+
+#### Category detail
+
+- What the category represents in the current month, as an amount and a share of your total.
+- Budget progress for the category.
+- Spending by week, and the list of expenses of the month.
+
+#### New expense
+
+- Enter the amount, then choose a category and an account.
+- Date: today, yesterday or any earlier date since 2020. Future dates are not allowed.
+- Optional description. If you leave it empty, the expense takes the name of its category.
+
+#### History
+
+- Expenses grouped by day.
+- Filter by period (whole month, last 15 days or last 7 days) and by category.
+- Search by description or category name.
+
+#### Accounts
+
+- Create as many accounts as you need (cash, debit card, bank, wallet…), each with a name, a type,
+  an icon and a balance.
+- See the balance of each account and your total balance. Balances update as you record expenses.
+- Transfer money between two accounts.
+- Delete an account at any time: its expenses are kept. If it has expenses, you can archive it
+  instead, which hides it from the app.
+
+#### Budgets
+
+- Give each category a monthly budget, and see how much you have spent and how much is left.
+- A **Warning** label appears at 90% of a budget, and an **Over** label at 100%.
+- Create, rename, recolour and delete categories. A category with expenses cannot be deleted; if you
+  no longer use it, set its budget to zero.
+
+#### Language and display
+
+- English and Spanish. The app follows the language of your device, including how dates and amounts
+  are written (`€1,234.56` or `1.234,56 €`).
+- Dark theme.
+- Works on phones and tablets, in portrait and landscape.
+- Respects your system text size, up to 1.3×.
+
+### Getting started
+
+1. **Create an account** in the Accounts tab, with its current balance. You need at least one to
+   record an expense.
+2. **Review your categories** in the Budget tab. The app starts with six, with suggested budgets:
+   Comida, Transporte, Hogar, Ocio, Salud and Compras. These starting names are in Spanish whatever
+   your language, and you can rename them.
+3. **Record your first expense** from the Add tab.
+
+### Current limitations
+
+- Expenses cannot be edited or deleted once saved.
+- Only expenses are tracked. There is no income; to reflect money coming in, edit the account
+  balance.
+- The currency is always the euro.
+- History covers the current month and the 14 days before it. Older months only appear as totals in
+  the Home bar chart, up to 6 months back.
+- Transfers update balances, but there is no screen that lists them.
+- An archived account cannot be restored from the app.
+- There is no backup, export or sync between devices, so your data stays on that one device.
+
+### Installing
+
+There are no packaged releases yet, so the app has to be built from source. See
+[Getting started as a developer](#getting-started-as-a-developer).
+
+---
+
+## Technical overview
+
+Flutter application with a Feature-First architecture, three layers per feature, Riverpod for state
+and go_router for navigation. It targets Android, iOS, Linux, Windows and macOS.
+**Web does not work**, because `sqflite_common_ffi_web` is not included.
+
+### Tech stack
+
+| Concern         | Package                                                                  |
+|-----------------|--------------------------------------------------------------------------|
+| Language        | Dart SDK `^3.12.2`, Flutter                                              |
+| State           | `flutter_riverpod`                                                       |
+| Navigation      | `go_router`                                                              |
+| Persistence     | `sqflite`, plus `sqflite_common_ffi` on Linux, Windows and in tests      |
+| Identifiers     | `uuid`                                                                   |
+| Charts          | `fl_chart`                                                               |
+| Responsive size | `flutter_screenutil_plus`                                                |
+| Localization    | `flutter_localizations`, `intl`, generated from `.arb` files             |
+| Typography      | `google_fonts`, Phosphor icon fonts bundled in `assets/fonts/`           |
+
+### Architecture
+
+Organize by feature first, and by responsibility second:
 
 ```text
 lib/
-├── main.dart              # arranque, ocho líneas
-├── app/                   # lo que vale para toda la app
-│   ├── app.dart           #   MaterialApp.router
-│   ├── bootstrap.dart     #   único punto de composición
-│   ├── router/            #   go_router: rutas, shell y barra de pestañas
-│   ├── theme/             #   colores, espaciado, tipografía, iconos
-│   ├── state/             #   AppData: la foto de datos compartida
-│   └── config/            #   entorno y configuración global
-├── core/                  # compartido, sin dueño
-│   ├── errors/            #   exceptions (técnicos) y failures (de dominio)
-│   ├── storage/           #   base de datos, esquema, siembra, saldos
-│   ├── utils/             #   fechas, formateadores, pantalla, providers
-│   ├── widgets/           #   componentes genéricos compartidos
-│   └── network/           #   reservado (ver su README)
-├── features/              # una carpeta por funcionalidad
-│   ├── accounts/          #   cuentas y transferencias
-│   ├── budgets/           #   la regla de aviso de los presupuestos
-│   ├── categories/        #   categorías, su detalle y sus presupuestos
-│   ├── dashboard/         #   Inicio
-│   └── expenses/          #   nuevo gasto e historial
-└── l10n/                  # catálogos .arb
+├── main.dart              Entry point
+├── app/                   What applies to the whole app
+│   ├── app.dart             MaterialApp.router
+│   ├── bootstrap.dart       Single composition point
+│   ├── router/              go_router: routes, shell and tab bar
+│   ├── theme/               Colours, spacing, typography, icons
+│   ├── state/               AppData: the shared data snapshot
+│   └── config/              Environment and global configuration
+├── core/                  Shared, with no owner
+│   ├── errors/              Exceptions (technical) and failures (domain)
+│   ├── storage/             Database, schema, seed, balances
+│   ├── utils/               Dates, formatters, screen, providers
+│   ├── widgets/             Generic shared components
+│   └── network/             Reserved (see its README)
+├── features/              One folder per feature
+│   ├── accounts/            Accounts and transfers
+│   ├── budgets/             The budget warning rule
+│   ├── categories/          Categories, their detail and their budgets
+│   ├── dashboard/           Home
+│   └── expenses/            New expense and history
+└── l10n/                  .arb catalogs
 ```
 
-Cada feature se organiza así:
+Each feature follows the same shape:
 
 ```text
-features/<nombre>/
-├── domain/          # qué necesita el negocio
-│   ├── entities/         Dart puro, sin Flutter
-│   ├── repositories/     contratos (abstract interface class)
-│   └── usecases/         acciones con lógica real
-├── data/            # cómo se obtiene y se guarda
-│   ├── models/           fromRow: fila de BD -> entidad
-│   └── repositories/     la implementación concreta
-└── presentation/    # cómo lo usa la persona
-    ├── pages/            pantallas navegables
-    ├── widgets/          componentes de esta funcionalidad
-    └── providers/        estado (Riverpod)
+features/<name>/
+├── domain/                What the business needs
+│   ├── entities/            Pure Dart, no Flutter
+│   ├── repositories/        Contracts (abstract interface class)
+│   └── usecases/            Actions with real logic
+├── data/                  How it is fetched and stored
+│   ├── models/              fromRow: database row -> entity
+│   └── repositories/        The concrete implementation
+└── presentation/          How people use it
+    ├── pages/               Navigable screens
+    ├── widgets/             Components of this feature
+    └── providers/           State (Riverpod)
 ```
 
-`dashboard` no tiene `data/`: es un agregador de solo lectura sobre los datos de
-las demás.
+`dashboard` has no `data/`: it is a read-only aggregator over the data of the other features.
 
-`budgets` se quedó en una sola regla de dominio —a partir de qué fracción del
-presupuesto se avisa—. El presupuesto es una columna de la categoría, así que la
-pantalla que lo edita vive en `categories`: necesita su repositorio, y la regla 2
-no deja que una funcionalidad alcance el `data/` de otra. La pestaña sigue
-llamándose Presupuesto y la ruta sigue siendo `/budgets`.
+`budgets` is a single domain rule: the fraction of a budget at which the app warns. The budget is a
+column of the category, so the screen that edits it lives in `categories`, because it needs that
+repository and rule 2 below stops a feature from reaching into the `data/` of another. The tab is
+still called Budget and the route is still `/budgets`.
 
-### Las dos reglas
+Design patterns: Repository, use cases, immutable snapshot state, failures returned as values,
+soft delete, derived balances, composition root (`bootstrap`).
 
-1. **El dominio no depende de Flutter.** `Category` guarda `colorValue` (un
-   ARGB) e `iconKey` (una cadena); la traducción a `Color` e `IconData` la hace
-   `app/theme/entity_visuals.dart`. Así el dominio se prueba sin framework y
-   podría reutilizarse desde un isolate de sincronización.
+#### Architecture rules
 
-2. **Una feature solo importa el `domain/` de otra** —entidades y contratos de
-   repositorio—, nunca su `data/` ni su `presentation/`. Un gasto referencia
-   una categoría y una cuenta, así que la independencia total es imposible;
-   limitar la dependencia a abstracciones es lo que la hace sostenible.
+1. **The domain does not depend on Flutter.** `Category` stores `colorValue` (an ARGB integer) and
+   `iconKey` (a string), and `app/theme/entity_visuals.dart` translates them to `Color` and
+   `IconData`. This lets the domain be tested without the framework, and it could be reused from a
+   sync isolate.
+2. **A feature only imports the `domain/` of another feature** (entities and repository contracts),
+   never its `data/` or `presentation/`. An expense references a category and an account, so full
+   independence is impossible; limiting the dependency to abstractions keeps it sustainable.
 
-Las dos las comprueba `test/architecture_test.dart`, que también verifica que
-`core/` no dependa de ninguna feature. Una convención escrita en un README se
-erosiona sola; un test que falla, no.
+`test/architecture_test.dart` enforces both, and also checks that `core/` does not depend on any
+feature.
 
-### Flujo de una escritura
+### Data model
 
-```text
-Página → Notifier → caso de uso → contrato → implementación → SQLite
-                        ↓
-              appDataProvider recarga la foto entera
-                        ↓
-              las pantallas que la observan repintan
-```
+Every primary key is a UUID. Foreign keys are enforced (`PRAGMA foreign_keys = ON`).
 
-Toda escritura recarga los datos completos. Con estos volúmenes cuesta
-microsegundos y elimina una clase entera de bugs: `Account.balance` es una
-columna derivada que cambia al crear un gasto, así que refrescar solo "lo que
-has tocado" dejaría saldos viejos en pantalla **sin lanzar ningún error**.
+| Table        | Columns                                                                                                                                  |
+|--------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `categories` | id, name, color, icon_key, budget, sort_order, created_at, updated_at, deleted_at                                                        |
+| `accounts`   | id, name, kind, icon_key, initial_balance, balance, archived, sort_order, created_at, updated_at, deleted_at                             |
+| `expenses`   | id, spent_on, description, category_id (FK → categories), account_id (FK → accounts), amount, created_at, updated_at, deleted_at         |
+| `transfers`  | id, made_on, from_account_id (FK → accounts), to_account_id (FK → accounts), amount, created_at, updated_at, deleted_at                  |
+| `sync_state` | key, value. It only stores `device_id` for now                                                                                           |
 
----
+- **`accounts.balance` is a cache**, recalculated in the same transaction as each write:
+  `initial_balance - expenses - outgoing transfers + incoming transfers`. Editing a balance moves the
+  difference to `initial_balance`.
+- **Deletes are soft.** The row survives as a tombstone (`deleted_at`) so that a delete can be
+  propagated once sync exists.
+- **Names are unique among live rows.** The `UNIQUE` indexes on category and account names are
+  partial (`WHERE deleted_at IS NULL`), so the name of a deleted row can be reused.
+- **The first run seeds** the six starting categories and the `device_id`, with no accounts or
+  expenses.
 
-## Decisiones que conviene conocer antes de tocar nada
+The schema is prepared for cloud sync, which does not exist yet. `lib/core/network/README.md`
+explains what is reserved for it.
 
-- **Los formularios son en línea, no diálogos.** El alta de cuenta, la
-  transferencia y la confirmación de borrado se pintan bajo la lista. Es una
-  decisión de diseño: la app no interrumpe, muestra la consecuencia donde
-  estaba mirando el usuario.
-- **El importe se teclea con el teclado del sistema.** La cifra grande de «Nuevo
-  gasto» *es* el campo, y el teclado sube al abrir la pantalla. Las reglas de
-  entrada —un solo separador decimal, el tope de enteros y el de decimales— las
-  aplica `MoneyInputFormatter` sobre `MoneyLabels.canonical`, el mismo camino
-  que los campos de saldo y de transferencia: una sola regla para las tres.
-  Un punto tecleado en español cuenta como decimal, porque los teclados
-  numéricos del móvil ofrecen el punto sea cual sea el idioma y el separador de
-  miles no hay que teclearlo nunca: lo pone la app.
-- **Los importes se guardan en canónico y se pintan en el idioma del
-  dispositivo.** El estado de un formulario guarda `1234.56`, con punto y sin
-  separadores de miles; la página lo traduce a `1.234,56 €` en español o
-  `€1,234.56` en inglés. La moneda es siempre la de `AppConfig.currencyCode`, y
-  el símbolo lo saca `intl` del código ISO: no hay ningún `€` escrito a mano.
-- **Las transferencias son filas, no restas al saldo.** Un contador mutado no
-  es fusionable: dos dispositivos sin conexión restando cada uno acabarían con
-  un saldo erróneo. El saldo se recalcula desde los movimientos.
-- **Los borrados son lógicos.** La fila sobrevive como tombstone para que el
-  borrado se pueda propagar cuando exista sincronización.
-- **La interfaz se mide en dp del diseño, no en píxeles.** El lienzo es un
-  teléfono de 390×844 y `flutter_screenutil_plus` reescala esas medidas al
-  dispositivo real, texto incluido. La regla es `.r` para componentes y `.sp`
-  para fuentes; `.w` escalaría por ancho y en apaisado multiplicaría por 2.16.
-- **El tamaño de letra del sistema se respeta, con un tope de 1.3×.** Por encima
-  de ahí las cifras grandes dejan de caber aunque encojan: el `FittedBox` de
-  Inicio y la medición del importe de «Nuevo gasto» —que deriva el cuerpo de la
-  cifra midiendo el texto contra el ancho disponible— las reducirían hasta lo
-  ilegible. La única excepción son los dos textos del centro de la dona, que
-  salen del diámetro: el hueco es geométrico y honrar el ajuste los sacaría del
-  círculo.
-- **En tableta el contenido se acota a 600 dp y se centra**, en vez de estirarse:
-  una columna de 700 dp no se lee, la vista salta de un extremo al otro de cada
-  línea.
-- **«Nuevo gasto» es una sola columna con desplazamiento**, también en apaisado.
-  Con el teclado del sistema puesto desaparece media pantalla, y una segunda
-  columna quedaría detrás de él.
-- **Las abreviaturas de mes están escritas a mano** en los `.arb`: el CLDR
-  español devuelve `ago.` y `sept.`, con punto y hasta cuatro letras, que
-  desbordan las etiquetas estrechas de las gráficas.
-- **La aritmética de días usa `DateTime(y, m, d - n)`**, nunca
-  `Duration(days: n)`: con horario de verano, siete días de `Duration` pueden
-  caer a las 23:00 del día anterior.
-- **Web no funciona.** Falta `sqflite_common_ffi_web`.
+### Navigation
 
----
+| Route                 | Screen          | Notes                                                |
+|-----------------------|-----------------|------------------------------------------------------|
+| `/home`               | Home            | Shell branch, initial route                          |
+| `/home/categories/:id`| Category detail | Nested under Home, linked by id and never by name    |
+| `/history`            | History         | Shell branch                                         |
+| `/accounts`           | Accounts        | Shell branch                                         |
+| `/budgets`            | Budgets         | Shell branch                                         |
+| `/add`                | New expense     | Outside the shell: the only screen without a tab bar |
 
-## Pruebas
+### Design decisions
+
+- **Forms are inline, not dialogs.** Creating an account, making a transfer and confirming a delete
+  all render under the list. The app does not interrupt: it shows the consequence where the user was
+  already looking.
+- **The amount uses the system keyboard.** The large figure on New expense *is* the input field.
+  `MoneyInputFormatter` applies the input rules (one decimal separator, integer and decimal limits)
+  through `MoneyLabels.canonical`, the same path as the balance and transfer fields. A dot typed in
+  Spanish counts as a decimal separator, because mobile numeric keyboards offer the dot in any
+  language, and the thousands separator never has to be typed.
+- **Amounts are stored in canonical form and displayed in the device language.** Form state holds
+  `1234.56`, and the page renders `1.234,56 €` or `€1,234.56`. The currency comes from
+  `AppConfig.currencyCode`, and `intl` derives the symbol from the ISO code.
+- **Transfers are rows, not balance subtractions.** A mutated counter cannot be merged: two offline
+  devices each subtracting would end up with a wrong balance.
+- **The UI is measured in design dp, not pixels.** The canvas is a 390×844 phone and
+  `flutter_screenutil_plus` scales those measurements to the real device, text included. Use `.r` for
+  components and `.sp` for fonts. `.w` would scale by width and multiply by 2.16 in landscape.
+- **System text size is capped at 1.3×.** Beyond that, large figures no longer fit even when they
+  shrink: the `FittedBox` on Home and the measured amount on New expense would become illegible. The
+  only exceptions are the two texts in the centre of the donut, which are sized from its diameter.
+- **On tablets, content is limited to 600 dp and centred** rather than stretched, because a 700 dp
+  column is hard to read.
+- **New expense is a single scrolling column**, in landscape too. The system keyboard takes half the
+  screen, and a second column would end up behind it.
+- **Month abbreviations are written by hand** in the `.arb` files. Spanish CLDR returns `ago.` and
+  `sept.`, with a dot and up to four letters, which overflow the narrow chart labels.
+- **Day arithmetic uses `DateTime(y, m, d - n)`**, never `Duration(days: n)`. With daylight saving
+  time, seven days of `Duration` can land at 23:00 on the previous day.
+
+### Configuration
+
+The environment is set at compile time with `--dart-define`, not read from a file at runtime. A
+bundled `.env` would ship as an asset anyone can open, so it is no place for anything sensitive.
+`.env.example` documents the available variables.
+
+| Variable  | Value         | Database file        |
+|-----------|---------------|----------------------|
+| `APP_ENV` | `development` | `gastegi-dev.db`     |
+|           | `staging`     | `gastegi-staging.db` |
+|           | `production`  | `gastegi.db`         |
+
+`development` is the default, and each environment has its own file so that a development build
+never writes over real data.
+
+`AppConfig` (`lib/app/config/app_config.dart`) holds the currency code (`EUR`) and the fallback
+locale.
+
+### Getting started as a developer
+
+`lib/l10n/generated/` is ignored by git, so run `pub get` first on a fresh clone. Otherwise the
+`AppLocalizations` imports do not resolve.
 
 ```bash
-flutter analyze && flutter test
+flutter pub get
 ```
-
-`test/` refleja `lib/`. Los tests golpean SQLite real en memoria, sin mocks.
 
 ```bash
-flutter test integration_test/app_test.dart   # con un dispositivo conectado
+flutter run
 ```
 
----
-
-## Entornos
-
-Se fijan al compilar, no se leen de un fichero en runtime:
+To use another environment:
 
 ```bash
 flutter run --dart-define=APP_ENV=staging
 ```
 
-Ver `.env.example` para las variables disponibles. Un `.env` empaquetado
-viajaría dentro del bundle como un asset que cualquiera puede abrir, así que no
-es sitio para nada sensible.
+To build an Android package with the production database:
+
+```bash
+flutter build apk --dart-define=APP_ENV=production
+```
+
+The Android release build is still signed with the debug key and uses the placeholder application id
+`com.example.gastegi`, so both must change before publishing to a store.
+
+### Tests
+
+`test/` mirrors `lib/`. Tests run against real in-memory SQLite, without mocks.
+
+Analyze and test (required before every commit):
+
+```bash
+flutter analyze && flutter test
+```
+
+Architecture rules only:
+
+```bash
+flutter test test/architecture_test.dart
+```
+
+Full flow, with a device connected:
+
+```bash
+flutter test integration_test/app_test.dart
+```
+
+`test/responsive_test.dart` walks the app through five resolutions and two text scales. It detects
+overflows but not text that is elided, shrunk or clipped, so layout changes also need an assertion on
+the real size.
+
+`flutter analyze` is configured strictly: `strict-casts`, `strict-raw-types`,
+`always_use_package_imports`, and `unawaited_futures` as an error.
+
+### Database migrations
+
+While a schema is unreleased, change its DDL directly. Once it is in production, raise
+`AppDatabase.schemaVersion` **and** add its step to `_migrations` in
+`lib/core/storage/app_database.dart`. Otherwise the app throws `MissingMigrationException` at startup
+on devices that already have it installed, while a fresh install still works.
+
+### Contributing
+
+[`CLAUDE.md`](CLAUDE.md) (in Spanish) describes where each thing goes, the step-by-step recipe for
+adding a feature, and the invariants that break silently. Read it before changing the code. Code
+comments and commit messages are written in Spanish.
+
+To add user-visible text, add it to both `lib/l10n/app_es.arb` (the template) and
+`lib/l10n/app_en.arb`, and read it with `context.l10n` in the page. There is no user-facing text
+outside `lib/l10n/`.
