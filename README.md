@@ -25,6 +25,7 @@ no server: your data lives in a local SQLite database.
 #### Home
 
 - Total spent this month, compared with the previous month.
+- Budgets close to their limit or over it, if there are any. Tap one to open its category.
 - Donut chart of spending by category. Tap a slice or a legend row to open that category.
 - Daily spending trend for the current month, stacked by category.
 - Bar chart of the last 6 months, stacked by category.
@@ -250,7 +251,7 @@ explains what is reserved for it.
   shrink: the `FittedBox` on Home and the measured amount on New expense would become illegible. The
   only exceptions are the two texts in the centre of the donut, which are sized from its diameter.
 - **On tablets, content is limited to 600 dp and centred** rather than stretched, because a 700 dp
-  column is hard to read.
+  column is hard to read. In landscape, navigation moves to the left side and Home uses two columns.
 - **New expense is a single scrolling column**, in landscape too. The system keyboard takes half the
   screen, and a second column would end up behind it.
 - **Month abbreviations are written by hand** in the `.arb` files. Spanish CLDR returns `ago.` and

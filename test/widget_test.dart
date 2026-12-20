@@ -11,11 +11,14 @@ import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
+import 'package:gastegi/app/widgets/budget_alert_badge.dart';
 import 'package:gastegi/core/utils/formatters.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
 import 'package:gastegi/core/widgets/app_input.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/features/accounts/data/repositories/account_repository_impl.dart';
+import 'package:gastegi/features/accounts/presentation/widgets/account_card.dart';
+import 'package:gastegi/features/accounts/presentation/widgets/account_form.dart';
 import 'package:gastegi/features/categories/presentation/pages/budgets_page.dart';
 import 'package:gastegi/features/categories/presentation/pages/category_detail_page.dart';
 import 'package:gastegi/features/categories/presentation/widgets/budget_card.dart';
@@ -23,6 +26,7 @@ import 'package:gastegi/features/categories/presentation/widgets/category_form.d
 import 'package:gastegi/features/categories/presentation/widgets/delete_category_confirm.dart';
 import 'package:gastegi/features/dashboard/presentation/pages/home_page.dart';
 import 'package:gastegi/features/expenses/data/repositories/expense_repository_impl.dart';
+import 'package:gastegi/features/expenses/presentation/pages/history_page.dart';
 import 'package:gastegi/features/expenses/presentation/providers/add_expense_notifier.dart';
 import 'package:gastegi/features/expenses/presentation/widgets/amount_field.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -231,6 +235,118 @@ void main() {
     final home = tester.getRect(find.byType(HomePage));
     expect(home.width, 600);
     expect(home.center.dx, closeTo(384, 0.01), reason: 'centrado');
+  });
+
+  testWidgets('en tableta apaisada la navegación va al lado', (tester) async {
+    final id = (await db.query('categories', limit: 1)).single['id']! as String;
+    await ExpenseRepositoryImpl(db).create(
+      date: testNow,
+      description: 'Compra',
+      categoryId: id,
+      accountId: null,
+      amount: 10,
+    );
+    await pumpApp(tester, size: const Size(1280, 800));
+
+    final barra = tester.getRect(find.byType(AppTabBar));
+    expect(barra.left, 0);
+    expect(barra.height, 800);
+    // Y las gráficas, en una segunda columna junto a la dona.
+    final dona = tester.getRect(find.byType(PieChart));
+    final tendencia = tester.getRect(find.byType(LineChart));
+    expect(tendencia.left, greaterThan(dona.right));
+
+    // Las demás pantallas conservan su tope: son de una columna.
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(HistoryPage)).width, 600);
+
+    // Girarla devuelve la barra abajo sin sacar de la pestaña.
+    tester.view.physicalSize = const Size(800 * 3, 1280 * 3);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(AppTabBar)).bottom, 1280);
+    expect(find.byType(HistoryPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Inicio enseña los presupuestos que avisan, y solo esos', (
+    tester,
+  ) async {
+    final ids = {
+      for (final r in await db.query('categories'))
+        r['name']! as String: r['id']! as String,
+    };
+    // Presupuestos de la siembra: 200 en Ocio y 120 en Salud.
+    for (final (name, amount) in [
+      ('Ocio', 208.9),
+      ('Salud', 110.0),
+      ('Hogar', 5.0),
+    ]) {
+      await ExpenseRepositoryImpl(db).create(
+        date: testNow,
+        description: name,
+        categoryId: ids[name]!,
+        accountId: null,
+        amount: amount,
+      );
+    }
+    await pumpApp(tester);
+
+    expect(find.byType(BudgetAlertBadge), findsNWidgets(2));
+    // El excedido, primero.
+    expect(
+      tester.getRect(find.text('Excedido')).top,
+      lessThan(tester.getRect(find.text('Alerta')).top),
+    );
+    await tester.tap(find.text('Excedido'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CategoryDetailPage), findsOneWidget);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('la cuenta se edita bajo su tarjeta y se elimina desde ahí', (
+    tester,
+  ) async {
+    for (final name in ['Efectivo', 'Visa']) {
+      await AccountRepositoryImpl(
+        db,
+      ).create(name: name, kind: '', iconKey: 'money', initialBalance: 10);
+    }
+    final container = await pumpApp(tester);
+    await tester.tap(find.text('Cuentas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eliminar'), findsNothing);
+
+    await tester.tap(find.text('Efectivo'));
+    await tester.pumpAndSettle();
+    final form = tester.getRect(find.byType(AccountForm));
+    expect(
+      form.top,
+      greaterThan(
+        tester.getRect(find.widgetWithText(AccountCard, 'Efectivo')).top,
+      ),
+    );
+    expect(
+      form.bottom,
+      lessThan(tester.getRect(find.widgetWithText(AccountCard, 'Visa')).top),
+    );
+
+    // El primer toque solo abre la confirmación.
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountForm), findsNothing);
+    expect(container.read(appDataProvider).accounts, hasLength(2));
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    expect(container.read(appDataProvider).accounts.single.name, 'Visa');
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('el importe máximo cabe en el móvil pequeño al 1.3× de texto', (
@@ -506,9 +622,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CategoryForm), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(of: card, matching: find.byIcon(AppIcons.x)),
-    );
+    await tester.ensureVisible(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar'));
     await tester.pumpAndSettle();
 
     expect(find.byType(CategoryForm), findsNothing);
@@ -577,9 +693,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: card, matching: find.text('Ocio')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(of: card, matching: find.byIcon(AppIcons.x)),
-    );
+    await tester.ensureVisible(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Eliminar'));
     await tester.pumpAndSettle();
@@ -841,7 +957,12 @@ void main() {
       // mitad y lo que la dona no gastaba se quedaba muerto al final. Se mide
       // por el borde derecho del porcentaje, que va pegado al final de su fila.
       final fila = find
-          .ancestor(of: find.byType(PieChart), matching: find.byType(Row))
+          // El `LayoutBuilder` y no la fila: si los nombres no caben al lado,
+          // la leyenda baja y ya no hay fila que medir.
+          .ancestor(
+            of: find.byType(PieChart),
+            matching: find.byType(LayoutBuilder),
+          )
           .first;
       expect(
         tester.getRect(find.text('100%')).right,

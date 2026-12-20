@@ -4,19 +4,17 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/state/budget_row.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_elevation.dart';
-import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/app/theme/entity_visuals.dart';
+import 'package:gastegi/app/widgets/budget_alert_badge.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
-import 'package:gastegi/core/widgets/app_icon_button.dart';
 import 'package:gastegi/core/widgets/color_dot.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
-import 'package:gastegi/features/categories/presentation/widgets/budget_alert_badge.dart';
 
-/// Tarjeta de una categoría en Presupuestos: progreso del mes, aviso de umbral
-/// y los dos accesos a su edición.
+/// Tarjeta de una categoría en Presupuestos: progreso del mes y aviso de umbral.
+/// Al tocarla se edita.
 ///
 /// No usa `AppCard` porque la tarjeta entera abre el formulario, y eso pide un
 /// `InkWell` por fuera del relleno para que el destello cubra todo el recuadro.
@@ -74,54 +72,43 @@ class BudgetCard extends ConsumerWidget {
                   ),
                 ),
                 if (row.alert) BudgetAlertBadge(row: row),
-                // «Gastado / presupuesto» casi dobla su ancho con la moneda
-                // puesta, y comparte fila con el chip de aviso.
-                Flexible(
-                  child: Text(
-                    hasBudget
-                        ? l10n.budgetsSpentOfBudget(
-                            money.format(row.spent),
-                            money.format(category.budget),
-                          )
-                        : money.format(row.spent),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: AppFontSize.label,
-                      color: AppColors.neutral500,
-                    ),
-                  ),
-                ),
               ],
             ),
             if (hasBudget) MeterBar(fraction: row.ratio, color: row.barColor),
-            // El botón de borrar va en la línea de abajo y no arriba: esa fila
-            // ya reparte el nombre, el aviso y el importe, y en apaisado con el
-            // texto del sistema crecido no le cabe nada más.
-            Row(
-              spacing: 8.r,
+            // Las dos cifras en una línea si caben y en dos si no: cortar
+            // cualquiera de ellas es esconder lo que se viene a mirar.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12.r,
+              runSpacing: 2.r,
               children: [
-                Expanded(
-                  child: Text(
-                    !hasBudget
-                        ? l10n.budgetsNoBudget
-                        : row.over
-                        ? l10n.budgetsOverBy(
-                            money.format(row.spent - category.budget),
-                          )
-                        : l10n.budgetsRemaining(
-                            money.format(category.budget - row.spent),
-                            (row.ratio * 100).round(),
-                          ),
-                    style: TextStyle(
-                      fontSize: AppFontSize.caption,
-                      color: row.alertColor ?? AppColors.neutral600,
-                    ),
+                Text(
+                  !hasBudget
+                      ? l10n.budgetsNoBudget
+                      : row.over
+                      ? l10n.budgetsOverBy(
+                          money.format(row.spent - category.budget),
+                        )
+                      : l10n.budgetsRemaining(
+                          money.format(category.budget - row.spent),
+                          (row.ratio * 100).round(),
+                        ),
+                  style: TextStyle(
+                    fontSize: AppFontSize.caption,
+                    color: row.alertColor ?? AppColors.neutral500,
                   ),
                 ),
-                AppIconButton(
-                  icon: AppIcons.x,
-                  onTap: () => form.askDelete(category.id),
+                Text(
+                  hasBudget
+                      ? l10n.budgetsSpentOfBudget(
+                          money.format(row.spent),
+                          money.format(category.budget),
+                        )
+                      : money.format(row.spent),
+                  style: TextStyle(
+                    fontSize: AppFontSize.caption,
+                    color: AppColors.neutral400,
+                  ),
                 ),
               ],
             ),

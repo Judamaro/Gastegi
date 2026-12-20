@@ -38,6 +38,7 @@ void main() {
     ('móvil grande', Size(430, 932)),
     ('apaisado', Size(844, 390)),
     ('tableta', Size(768, 1024)),
+    ('tableta apaisada', Size(1280, 800)),
   ];
 
   // 1.0 y el tope que aplica la app. El par más exigente no es la tableta sino

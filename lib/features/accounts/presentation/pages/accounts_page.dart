@@ -13,6 +13,7 @@ import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/screen.dart';
 import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_icon_button.dart';
+import 'package:gastegi/core/widgets/editing_group.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/primary_button.dart';
 import 'package:gastegi/features/accounts/presentation/providers/account_form_notifier.dart';
@@ -85,6 +86,9 @@ class AccountsPage extends ConsumerWidget {
               ),
             ],
           ),
+          // El alta, pegada al «+» que la abre; la edición, bajo su tarjeta.
+          if (form.open && !form.isEditing)
+            const AccountForm(key: ValueKey('acct-form-new')),
           if (data.accounts.isEmpty && !form.open)
             AppCard(
               gap: 10,
@@ -106,13 +110,21 @@ class AccountsPage extends ConsumerWidget {
               spacing: 10.r,
               children: [
                 for (final a in data.accounts) ...[
-                  AccountCard(account: a),
+                  if (form.open && form.editingId == a.id)
+                    EditingGroup(
+                      card: AccountCard(account: a, selected: true),
+                      form: AccountForm(
+                        key: ValueKey('acct-form-${a.id}'),
+                        attached: true,
+                      ),
+                    )
+                  else
+                    AccountCard(account: a),
                   if (form.pendingDeleteId == a.id)
                     DeleteAccountConfirm(account: a),
                 ],
               ],
             ),
-          if (form.open) const AccountForm(),
           // Con menos de dos cuentas no hay nada entre lo que transferir.
           if (data.canTransfer)
             PrimaryButton(

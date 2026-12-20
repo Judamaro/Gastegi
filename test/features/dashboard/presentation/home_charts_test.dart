@@ -359,6 +359,8 @@ void main() {
 
     // `getTooltipItem` indexa la lista de barras por el índice del grupo, y se
     // ejecuta al pintar el globo: un desfase solo falla cuando alguien toca.
+    await tester.ensureVisible(findMonthBars());
+    await tester.pumpAndSettle();
     final barras = tester.getRect(findMonthBars());
     final ancho = barras.width / 6;
     for (var i = 0; i < 6; i++) {
@@ -390,6 +392,8 @@ void main() {
       amount: 100,
     );
     await pumpHome(tester);
+    await tester.ensureVisible(findMonthBars());
+    await tester.pumpAndSettle();
     final barras = tester.getRect(findMonthBars());
     await tester.tapAt(
       Offset(

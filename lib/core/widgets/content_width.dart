@@ -15,21 +15,26 @@ import 'package:gastegi/core/utils/screen.dart';
 /// el alto disponible: centrado en vertical, las pantallas cortas quedarían
 /// flotando en mitad de la nada.
 class ContentWidth extends StatelessWidget {
-  const ContentWidth({
-    super.key,
-    required this.child,
-    this.maxWidth = kTabletBreakpoint,
-  });
+  const ContentWidth({super.key, required this.child, this.twoColumns = false});
 
   final Widget child;
-  final double maxWidth;
+
+  /// El contenido sabe repartirse en dos columnas: con sitio para ellas, el
+  /// tope es el de dos.
+  final bool twoColumns;
+
+  static const double _twoColumnsWidth = 1040;
 
   @override
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
+        constraints: BoxConstraints(
+          maxWidth: twoColumns && isExpanded(context)
+              ? _twoColumnsWidth
+              : kTabletBreakpoint,
+        ),
         child: child,
       ),
     );

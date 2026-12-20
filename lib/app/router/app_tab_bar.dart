@@ -12,11 +12,16 @@ import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/widgets/content_width.dart';
 import 'package:go_router/go_router.dart';
 
-/// Barra de pestañas inferior.
+/// Barra de pestañas: inferior, o lateral en una tableta tumbada.
 class AppTabBar extends ConsumerWidget {
-  const AppTabBar({super.key, required this.navigationShell});
+  const AppTabBar({
+    super.key,
+    required this.navigationShell,
+    this.vertical = false,
+  });
 
   final StatefulNavigationShell navigationShell;
+  final bool vertical;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,6 +35,50 @@ class AppTabBar extends ConsumerWidget {
       (2, AppIcons.wallet, AppIcons.walletFill, l10n.tabAccounts),
       (3, AppIcons.target, AppIcons.targetFill, l10n.tabBudgets),
     ];
+    final items = [
+      for (final (branch, icon, fillIcon, label) in tabs)
+        _TabItem(
+          icon: icon,
+          fillIcon: fillIcon,
+          label: label,
+          active: branch != null && navigationShell.currentIndex == branch,
+          onTap: () {
+            // Las ramas siguen vivas al salir de ellas, así que nadie
+            // más retira la fila abierta ni el «Deshacer» que se dejan.
+            ref.invalidate(expenseActionsProvider);
+            if (branch == null) {
+              unawaited(context.push(RouteNames.addExpense));
+              return;
+            }
+            // `initialLocation` en la pestaña ya activa vuelve a su
+            // raíz: tocar Inicio desde el detalle de una categoría
+            // sale del detalle, como espera cualquiera.
+            navigationShell.goBranch(
+              branch,
+              initialLocation: branch == navigationShell.currentIndex,
+            );
+          },
+        ),
+    ];
+    if (vertical) {
+      return Container(
+        width: 88.r,
+        decoration: const BoxDecoration(
+          color: AppColors.bg,
+          border: Border(right: BorderSide(color: AppColors.divider)),
+        ),
+        // Desplazable: con el teclado abierto en una tableta baja, cinco
+        // pestañas pueden no caber.
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(vertical: 16.r, horizontal: 8.r),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12.r,
+            children: items,
+          ),
+        ),
+      );
+    }
     return Container(
       padding: EdgeInsets.fromLTRB(8.r, 6.r, 8.r, 8.r),
       decoration: const BoxDecoration(
@@ -40,36 +89,7 @@ class AppTabBar extends ConsumerWidget {
       // `Container` entero cortaría el fondo y la línea superior a los 600 dp
       // y dejaría dos franjas sin borde a los lados en una tableta.
       child: ContentWidth(
-        child: Row(
-          children: [
-            for (final (branch, icon, fillIcon, label) in tabs)
-              Expanded(
-                child: _TabItem(
-                  icon: icon,
-                  fillIcon: fillIcon,
-                  label: label,
-                  active:
-                      branch != null && navigationShell.currentIndex == branch,
-                  onTap: () {
-                    // Las ramas siguen vivas al salir de ellas, así que nadie
-                    // más retira la fila abierta ni el «Deshacer» que se dejan.
-                    ref.invalidate(expenseActionsProvider);
-                    if (branch == null) {
-                      unawaited(context.push(RouteNames.addExpense));
-                      return;
-                    }
-                    // `initialLocation` en la pestaña ya activa vuelve a su
-                    // raíz: tocar Inicio desde el detalle de una categoría
-                    // sale del detalle, como espera cualquiera.
-                    navigationShell.goBranch(
-                      branch,
-                      initialLocation: branch == navigationShell.currentIndex,
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
+        child: Row(children: [for (final item in items) Expanded(child: item)]),
       ),
     );
   }

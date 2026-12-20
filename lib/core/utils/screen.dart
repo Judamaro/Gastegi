@@ -7,6 +7,20 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 /// diseño: escalarlo lo movería justo en las pantallas donde decide algo.
 const double kTabletBreakpoint = 600;
 
+/// Desde qué ancho caben la navegación a un lado y dos columnas de contenido.
+/// Tampoco se escala.
+const double kExpandedBreakpoint = 840;
+
+/// Si hay sitio para la distribución ancha: una tableta en apaisado.
+///
+/// Mira también el lado corto, porque un móvil tumbado pasa de 840 de ancho y
+/// lo que no tiene es alto.
+bool isExpanded(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width >= kExpandedBreakpoint &&
+      size.shortestSide >= kTabletBreakpoint;
+}
+
 /// Lado mínimo de lo que se toca, en dp reales.
 ///
 /// **No se escala**, por lo mismo que [kTabletBreakpoint]: lo fija el dedo y no

@@ -12,6 +12,7 @@ import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/app/theme/entity_visuals.dart';
+import 'package:gastegi/app/widgets/budget_alert_badge.dart';
 import 'package:gastegi/app/widgets/expense_row.dart';
 import 'package:gastegi/core/utils/formatters.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
@@ -23,7 +24,6 @@ import 'package:gastegi/core/widgets/color_dot.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_detail_providers.dart';
-import 'package:gastegi/features/categories/presentation/widgets/budget_alert_badge.dart';
 import 'package:go_router/go_router.dart';
 
 /// Detalle de una categoría: total, presupuesto, barras semanales y gastos.
@@ -117,6 +117,7 @@ class CategoryDetailPage extends ConsumerWidget {
                         monthName.toLowerCase(),
                         percentOf(catTotal, state.total),
                       ),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: AppFontSize.bodySm,

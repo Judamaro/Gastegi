@@ -11,16 +11,16 @@ import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_chip.dart';
 import 'package:gastegi/core/widgets/app_input.dart';
 import 'package:gastegi/core/widgets/field_label.dart';
+import 'package:gastegi/core/widgets/form_actions.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/money_input.dart';
-import 'package:gastegi/core/widgets/primary_button.dart';
-import 'package:gastegi/core/widgets/secondary_button.dart';
+import 'package:gastegi/core/widgets/reveal_on_mount.dart';
 import 'package:gastegi/features/categories/presentation/category_failure_message.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
 import 'package:gastegi/l10n/generated/app_localizations.dart';
 
 /// Alta y edición de una categoría con su presupuesto, en línea bajo su tarjeta.
-class CategoryForm extends ConsumerStatefulWidget {
+class CategoryForm extends ConsumerWidget {
   const CategoryForm({super.key, this.attached = false});
 
   /// Va cosido bajo la tarjeta de la categoría que edita, dentro del recuadro
@@ -29,33 +29,7 @@ class CategoryForm extends ConsumerStatefulWidget {
   final bool attached;
 
   @override
-  ConsumerState<CategoryForm> createState() => _CategoryFormState();
-}
-
-class _CategoryFormState extends ConsumerState<CategoryForm> {
-  @override
-  void initState() {
-    super.initState();
-    // El formulario nace bajo la tarjeta que se ha tocado, y esa tarjeta puede
-    // estar al pie de la ventana: mide 430 dp de alto, así que abrirlo desde la
-    // mitad de abajo lo dejaría fuera de pantalla y parecería que el toque no
-    // ha hecho nada. Quien llama le pone una `key` por categoría, de modo que
-    // saltar de una a otra crea un estado nuevo y esto vuelve a correr.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Después del frame: durante el `build` todavía no hay geometría que
-      // consultar.
-      Scrollable.ensureVisible(
-        context,
-        alignment: 0.5,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-      );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(categoryFormProvider);
     final form = ref.read(categoryFormProvider.notifier);
     final l10n = context.l10n;
@@ -146,30 +120,28 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
             color: AppColors.danger,
           ),
         ),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        spacing: 8.r,
-        children: [
-          SecondaryButton(label: l10n.commonCancel, onTap: form.close),
-          // Ancho mínimo y no fijo: el botón conserva su presencia y crece
-          // con la etiqueta cuando el tamaño de letra del sistema la alarga.
-          ConstrainedBox(
-            constraints: BoxConstraints(minWidth: 110.r),
-            child: PrimaryButton(label: l10n.commonSave, onTap: form.submit),
-          ),
-        ],
+      FormActions(
+        onCancel: form.close,
+        onSave: form.submit,
+        onDelete: state.editingId == null
+            ? null
+            : () => form.askDelete(state.editingId!),
       ),
     ];
 
-    if (!widget.attached) {
-      return AppCard(gap: 12, elevated: true, children: fields);
+    if (!attached) {
+      return RevealOnMount(
+        child: AppCard(gap: 12, elevated: true, children: fields),
+      );
     }
-    return Padding(
-      padding: AppSpacing.card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12.r,
-        children: fields,
+    return RevealOnMount(
+      child: Padding(
+        padding: AppSpacing.card,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12.r,
+          children: fields,
+        ),
       ),
     );
   }

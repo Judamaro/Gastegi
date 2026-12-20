@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gastegi/app/router/app_shell.dart';
 import 'package:gastegi/app/router/branch_transition.dart';
 import 'package:gastegi/app/router/route_names.dart';
+import 'package:gastegi/core/widgets/content_width.dart';
 import 'package:gastegi/features/accounts/presentation/pages/accounts_page.dart';
 import 'package:gastegi/features/categories/presentation/pages/budgets_page.dart';
 import 'package:gastegi/features/categories/presentation/pages/category_detail_page.dart';
@@ -34,22 +35,27 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: RouteNames.home,
-              builder: (context, state) => HomePage(
-                onOpenMonth: (month) {
-                  ProviderScope.containerOf(
-                    context,
-                    listen: false,
-                  ).read(historyFilterProvider.notifier).showMonthOf(month);
-                  context.go(RouteNames.history);
-                },
+              builder: (context, state) => ContentWidth(
+                twoColumns: true,
+                child: HomePage(
+                  onOpenMonth: (month) {
+                    ProviderScope.containerOf(
+                      context,
+                      listen: false,
+                    ).read(historyFilterProvider.notifier).showMonthOf(month);
+                    context.go(RouteNames.history);
+                  },
+                ),
               ),
               routes: [
                 // Anidado bajo Inicio, que es de donde se abre: así la pestaña
                 // de Inicio se queda encendida mientras se mira el detalle.
                 GoRoute(
                   path: RouteNames.categoryDetail,
-                  builder: (context, state) => CategoryDetailPage(
-                    categoryId: state.pathParameters['id']!,
+                  builder: (context, state) => ContentWidth(
+                    child: CategoryDetailPage(
+                      categoryId: state.pathParameters['id']!,
+                    ),
                   ),
                 ),
               ],
@@ -60,7 +66,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: RouteNames.history,
-              builder: (context, state) => const HistoryPage(),
+              builder: (context, state) =>
+                  const ContentWidth(child: HistoryPage()),
             ),
           ],
         ),
@@ -68,9 +75,11 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: RouteNames.accounts,
-              builder: (context, state) => AccountsPage(
-                returnToExpense: state.uri.queryParameters.containsKey(
-                  RouteNames.returnToExpense,
+              builder: (context, state) => ContentWidth(
+                child: AccountsPage(
+                  returnToExpense: state.uri.queryParameters.containsKey(
+                    RouteNames.returnToExpense,
+                  ),
                 ),
               ),
             ),
@@ -80,7 +89,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: RouteNames.budgets,
-              builder: (context, state) => const BudgetsPage(),
+              builder: (context, state) =>
+                  const ContentWidth(child: BudgetsPage()),
             ),
           ],
         ),
