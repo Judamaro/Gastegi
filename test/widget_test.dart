@@ -534,7 +534,7 @@ void main() {
 
     expect(container.read(appDataProvider).totalBudget, 1940);
     // El espacio antes del símbolo es duro (U+00A0).
-    expect(find.textContaining('1.940,00 €'), findsOneWidget);
+    expect(find.textContaining('de 1.940,00 €'), findsOneWidget);
 
     // Y editar el presupuesto de una que ya existía: tocar su tarjeta abre el
     // formulario con el importe puesto.
@@ -1128,6 +1128,56 @@ void main() {
     await tester.tap(find.text('Registrar el primero'));
     await tester.pumpAndSettle();
     expect(find.text('Nuevo gasto'), findsOneWidget);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('de Presupuesto al detalle, y del detalle a editar', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(320, 568));
+    await tester.tap(find.text('Presupuesto'));
+    await tester.pumpAndSettle();
+    final card = find.widgetWithText(BudgetCard, 'Compras');
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver gastos'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CategoryDetailPage), findsOneWidget);
+
+    // Volver lleva a la lista de la que se salió, no a Inicio.
+    await tester.tap(find.byTooltip('Volver'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BudgetsPage), findsOneWidget);
+
+    // Desde el detalle de Inicio, «Editar» abre el formulario y a la vista.
+    final id =
+        (await db.query(
+              'categories',
+              where: 'name = ?',
+              whereArgs: ['Salud'],
+            )).single['id']!
+            as String;
+    for (final route in [
+      RouteNames.categoryDetailOf(id),
+      RouteNames.budgetDetailOf(id),
+    ]) {
+      appRouter.go(route);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BudgetsPage), findsOneWidget, reason: route);
+      final form = tester.getRect(find.byType(CategoryForm));
+      expect(form.top, inInclusiveRange(0, 400), reason: route);
+      expect(find.widgetWithText(AppInput, 'Salud'), findsOneWidget);
+      await tester.ensureVisible(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+    }
 
     appRouter.go(RouteNames.home);
     await tester.pumpAndSettle();

@@ -140,6 +140,7 @@
 
   "categoryFormNewTitle": "New category",
   "categoryFormEditTitle": "Edit category",
+  "categorySeeExpenses": "See expenses",
   "categoryFormName": "Name",
   "categoryFormNameHint": "Travel",
   "categoryFormIcon": "Icon",

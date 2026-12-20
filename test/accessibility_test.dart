@@ -117,6 +117,8 @@ void main() {
 
       appRouter.go(RouteNames.budgets);
       await check('Presupuestos');
+      await tester.tap(find.text('Ocio').first);
+      await check('Editar categoría');
       await tester.tap(find.byTooltip('Nueva categoría'));
       await check('Nueva categoría');
 

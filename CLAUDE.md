@@ -320,7 +320,7 @@ montar** (`AmountField.didChangeDependencies`, `initialValue` en `AppInput`).
 ### Categorías: se enlazan por id
 
 **Nada guarda un nombre de categoría para volver a encontrarla.** La ruta es
-`/home/categories/:id`, `AppData.catTotals`, `dailyCatTotals` y el desglose
+`…/categories/:id` (bajo `/home` y bajo `/budgets`), `AppData.catTotals`, `dailyCatTotals` y el desglose
 mensual se indexan por id, y lo mismo hacen `HistoryFilter.categoryId` y
 `AddExpenseState.categoryId`. El nombre lo escribe el usuario y se puede
 cambiar desde Presupuestos: si algo lo guarda, se queda apuntando al vacío en
@@ -338,7 +338,7 @@ Lo que sí sigue viajando por nombre, y está bien así:
   usuario está leyendo.
 - Las dos normalizaciones contra `appDataProvider` siguen puestas, ahora contra
   el id: el id no cambia al renombrar, pero sí desaparece al borrar.
-- El detalle de categoría sale a Inicio si su categoría desaparece; el botón de
+- El detalle de categoría sale a su ruta padre si su categoría desaparece; el botón de
   volver es parte de esa página, y quedarse en blanco dejaba la pestaña sin
   salida. Renombrar ya no lo dispara.
 

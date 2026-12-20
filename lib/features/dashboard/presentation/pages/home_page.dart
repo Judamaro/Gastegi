@@ -47,8 +47,7 @@ class HomePage extends ConsumerWidget {
     final dates = context.dates;
     final money = context.money;
     // El más pasado primero.
-    final alerts = state.budgetRows.where((r) => r.alert).toList()
-      ..sort((a, b) => b.ratio.compareTo(a.ratio));
+    final alerts = state.budgetAlerts;
     final monthAbbr = dates.monthAbbrInline(state.monthAnchor);
     final monthName = dates.monthInline(state.monthAnchor);
     final prevMonthName = dates.monthInline(state.prevMonthAnchor);

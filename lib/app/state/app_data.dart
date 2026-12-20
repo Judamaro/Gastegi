@@ -230,6 +230,21 @@ class AppData {
 
   late final double totalBudget = categories.fold(0, (a, c) => a + c.budget);
 
+  /// Lo gastado en las categorías que tienen presupuesto.
+  ///
+  /// No [total]: lo que se gasta donde no hay presupuesto no consume ninguno, y
+  /// contarlo daría por agotado el de las demás.
+  late final double budgetedSpent = budgetRows
+      .where((r) => r.category.budget > 0)
+      .fold(0, (a, r) => a + r.spent);
+
+  double get budgetedRatio => totalBudget > 0 ? budgetedSpent / totalBudget : 0;
+
+  /// Los presupuestos que avisan, del más gastado al menos.
+  late final List<BudgetRow> budgetAlerts =
+      budgetRows.where((r) => r.alert).toList()
+        ..sort((a, b) => b.ratio.compareTo(a.ratio));
+
   late final List<BudgetRow> budgetRows = [
     for (final c in categories)
       () {

@@ -251,6 +251,7 @@
 
   "categoryFormNewTitle": "Nueva categoría",
   "categoryFormEditTitle": "Editar categoría",
+  "categorySeeExpenses": "Ver gastos",
   "categoryFormName": "Nombre",
   "categoryFormNameHint": "Viajes",
   "categoryFormIcon": "Icono",

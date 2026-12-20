@@ -23,15 +23,24 @@ import 'package:gastegi/core/widgets/app_icon_button.dart';
 import 'package:gastegi/core/widgets/color_dot.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
+import 'package:gastegi/core/widgets/secondary_button.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_detail_providers.dart';
+import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
 import 'package:go_router/go_router.dart';
 
 /// Detalle de una categoría: total, presupuesto, barras semanales y gastos.
 class CategoryDetailPage extends ConsumerWidget {
-  const CategoryDetailPage({super.key, required this.categoryId});
+  const CategoryDetailPage({
+    super.key,
+    required this.categoryId,
+    required this.parent,
+  });
 
   /// Llega por la ruta.
   final String categoryId;
+
+  /// La ruta de la que cuelga y a la que se vuelve: Inicio o Presupuestos.
+  final String parent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,13 +49,13 @@ class CategoryDetailPage extends ConsumerWidget {
     // La categoría puede haber desaparecido bajo los pies de la pantalla:
     // borrada desde Presupuestos mientras su detalle seguía vivo en la otra
     // rama del shell. Hay que salir, no quedarse en blanco: el botón de volver
-    // es parte de esta página, así que un hueco vacío deja la pestaña de
-    // Inicio sin salida. Renombrarla ya no la hace desaparecer: la ruta guarda
+    // es parte de esta página, así que un hueco vacío deja la pestaña sin
+    // salida. Renombrarla ya no la hace desaparecer: la ruta guarda
     // el id.
     if (cat == null) {
       // Después del frame: `go` durante el `build` reentra en el router.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) context.go(RouteNames.home);
+        if (context.mounted) context.go(parent);
       });
       return const SizedBox.shrink();
     }
@@ -78,7 +87,7 @@ class CategoryDetailPage extends ConsumerWidget {
                 icon: AppIcons.caretLeft,
                 label: l10n.commonBack,
                 alignment: Alignment.centerLeft,
-                onTap: () => context.go(RouteNames.home),
+                onTap: () => context.go(parent),
               ),
               Expanded(
                 child: Text(
@@ -90,6 +99,15 @@ class CategoryDetailPage extends ConsumerWidget {
                 ),
               ),
               ColorDot(cat.color, size: 12),
+              // El formulario vive en Presupuestos, así que se abre allí en vez
+              // de tener otro aquí.
+              SecondaryButton(
+                label: l10n.commonEdit,
+                onTap: () {
+                  context.go(RouteNames.budgets);
+                  ref.read(categoryFormProvider.notifier).open(cat);
+                },
+              ),
             ],
           ),
           Column(

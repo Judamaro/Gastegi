@@ -55,6 +55,7 @@ final GoRouter appRouter = GoRouter(
                   builder: (context, state) => ContentWidth(
                     child: CategoryDetailPage(
                       categoryId: state.pathParameters['id']!,
+                      parent: RouteNames.home,
                     ),
                   ),
                 ),
@@ -91,6 +92,17 @@ final GoRouter appRouter = GoRouter(
               path: RouteNames.budgets,
               builder: (context, state) =>
                   const ContentWidth(child: BudgetsPage()),
+              routes: [
+                GoRoute(
+                  path: RouteNames.categoryDetail,
+                  builder: (context, state) => ContentWidth(
+                    child: CategoryDetailPage(
+                      categoryId: state.pathParameters['id']!,
+                      parent: RouteNames.budgets,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

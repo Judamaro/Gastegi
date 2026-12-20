@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+import 'package:gastegi/app/router/route_names.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
@@ -20,6 +21,7 @@ import 'package:gastegi/core/widgets/tap_target.dart';
 import 'package:gastegi/features/categories/presentation/category_failure_message.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
 import 'package:gastegi/l10n/generated/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 
 /// Alta y edición de una categoría con su presupuesto, en línea bajo su tarjeta.
 class CategoryForm extends ConsumerWidget {
@@ -53,11 +55,37 @@ class CategoryForm extends ConsumerWidget {
     ];
 
     final fields = <Widget>[
-      Kicker(
-        state.isEditing
-            ? l10n.categoryFormEditTitle
-            : l10n.categoryFormNewTitle,
-      ),
+      if (state.editingId case final id?)
+        Row(
+          spacing: 8.r,
+          children: [
+            Expanded(child: Kicker(l10n.categoryFormEditTitle)),
+            TapTarget(
+              onTap: () => context.go(RouteNames.budgetDetailOf(id)),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4.r,
+                children: [
+                  Text(
+                    l10n.categorySeeExpenses,
+                    style: TextStyle(
+                      fontSize: AppFontSize.label,
+                      color: AppColors.accent300,
+                    ),
+                  ),
+                  Icon(
+                    AppIcons.caretRight,
+                    size: 12.r,
+                    color: AppColors.accent300,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        )
+      else
+        Kicker(l10n.categoryFormNewTitle),
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 5.r,

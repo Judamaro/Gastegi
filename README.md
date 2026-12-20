@@ -35,7 +35,7 @@ All three charts use the same colour for each category, so they can be read toge
 #### Category detail
 
 - What the category represents in the current month, as an amount and a share of your total.
-- Budget progress for the category.
+- Budget progress for the category, and a button to edit it.
 - Spending by week, and the list of expenses of the month.
 
 #### New expense
@@ -67,7 +67,9 @@ All three charts use the same colour for each category, so they can be read toge
 
 #### Budgets
 
-- Give each category a monthly budget, and see how much you have spent and how much is left.
+- Give each category a monthly budget, and see how much you have spent and how much is left, by
+  category and overall. The overall figure leaves out categories without a budget.
+- Budgets that need attention come first. Tap one to edit it or to see its expenses.
 - An amber **Warning** label appears at 90% of a budget, and a red **Over** label at 100%.
 - Create, rename, recolour and delete categories. A category with expenses cannot be deleted; if you
   no longer use it, set its budget to zero.
@@ -228,6 +230,7 @@ explains what is reserved for it.
 | `/history`            | History         | Shell branch                                         |
 | `/accounts`           | Accounts        | Shell branch                                         |
 | `/budgets`            | Budgets         | Shell branch                                         |
+| `/budgets/categories/:id` | Category detail | The same screen, opened from Budgets             |
 | `/add`                | New expense     | Outside the shell: the only screen without a tab bar |
 
 ### Design decisions

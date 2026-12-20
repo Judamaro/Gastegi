@@ -1,6 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
+import 'package:gastegi/features/budgets/domain/budget_rules.dart';
 import 'package:gastegi/features/categories/domain/entities/category.dart';
+
+/// El color de aviso de un presupuesto gastado en [ratio], o `null` si va bien.
+Color? budgetAlertColor(double ratio) => ratio >= 1
+    ? AppColors.danger
+    : ratio >= budgetAlertThreshold
+    ? AppColors.warning
+    : null;
 
 /// Fila derivada de la pantalla de presupuestos: cuánto lleva gastado una
 /// categoría respecto de lo que tenía asignado.
@@ -26,11 +34,7 @@ class BudgetRow {
   final bool over;
 
   /// Ámbar cerca del límite, rojo al pasarlo y `null` si no hay nada que avisar.
-  Color? get alertColor => over
-      ? AppColors.danger
-      : alert
-      ? AppColors.warning
-      : null;
+  Color? get alertColor => budgetAlertColor(ratio);
 
   /// Neutra mientras todo va bien, y no del color de la categoría: las hay
   /// rojas y amarillas, y su barra se leería como un aviso. De qué categoría es

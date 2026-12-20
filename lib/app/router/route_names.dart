@@ -23,7 +23,7 @@ abstract final class RouteNames {
   /// el otro apuntando a una ruta que no existe **sin error de compilación**.
   static const String _categories = 'categories';
 
-  /// Detalle de una categoría, anidado bajo [home].
+  /// Detalle de una categoría, anidado bajo [home] y bajo [budgets].
   static const String categoryDetail = '$_categories/:id';
 
   /// Ruta al detalle de la categoría [id].
@@ -33,4 +33,8 @@ abstract final class RouteNames {
   /// shell se quedaría apuntando a algo que ya no existe. El id además es un
   /// UUID, así que no hace falta escaparlo.
   static String categoryDetailOf(String id) => '$home/$_categories/$id';
+
+  /// El mismo detalle, abierto desde Presupuestos: la pestaña sigue encendida y
+  /// volver lleva a la lista de la que se salió.
+  static String budgetDetailOf(String id) => '$budgets/$_categories/$id';
 }

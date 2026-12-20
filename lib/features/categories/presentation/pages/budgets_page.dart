@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+import 'package:gastegi/app/state/app_data.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
+import 'package:gastegi/app/state/budget_row.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
@@ -12,6 +14,7 @@ import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_icon_button.dart';
 import 'package:gastegi/core/widgets/editing_group.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
+import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/core/widgets/primary_button.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
 import 'package:gastegi/features/categories/presentation/widgets/budget_card.dart';
@@ -38,6 +41,12 @@ class BudgetsPage extends ConsumerWidget {
     final form = ref.watch(categoryFormProvider);
     final openForm = ref.read(categoryFormProvider.notifier).open;
     final l10n = context.l10n;
+    // Primero lo que avisa; el resto conserva su orden de siempre, que es el de
+    // la leyenda de Inicio.
+    final rows = [
+      ...state.budgetAlerts,
+      ...state.budgetRows.where((r) => !r.alert),
+    ];
     final dates = context.dates;
     final money = context.money;
     return SingleChildScrollView(
@@ -67,7 +76,7 @@ class BudgetsPage extends ConsumerWidget {
           Text(
             l10n.budgetsSummary(
               dates.monthName(state.monthAnchor),
-              money.format(state.total),
+              money.format(state.budgetedSpent),
               money.format(state.totalBudget),
             ),
             style: TextStyle(
@@ -75,6 +84,7 @@ class BudgetsPage extends ConsumerWidget {
               color: AppColors.neutral500,
             ),
           ),
+          if (state.totalBudget > 0) _OverallBudget(data: state),
           // El alta va aquí arriba, pegada al «+» que la abre: al final de seis
           // tarjetas quedaría fuera de pantalla y parecería que no ha pasado
           // nada. La edición, por lo mismo, va bajo su propia tarjeta.
@@ -101,7 +111,7 @@ class BudgetsPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 12.r,
               children: [
-                for (final b in state.budgetRows) ...[
+                for (final b in rows) ...[
                   // `open` además del id: `askDelete` cierra el formulario pero
                   // conserva `editingId`, así que sin esto la tarjeta que se
                   // estaba editando enseñaría a la vez el formulario y la
@@ -119,7 +129,7 @@ class BudgetsPage extends ConsumerWidget {
                       ),
                     )
                   else
-                    BudgetCard(row: b),
+                    BudgetCard(key: ValueKey(b.category.id), row: b),
                   if (form.pendingDeleteId == b.category.id)
                     DeleteCategoryConfirm(category: b.category),
                 ],
@@ -127,6 +137,44 @@ class BudgetsPage extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Cuánto queda del presupuesto del mes, sumadas todas las categorías.
+class _OverallBudget extends StatelessWidget {
+  const _OverallBudget({required this.data});
+
+  final AppData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final money = context.money;
+    final left = data.totalBudget - data.budgetedSpent;
+    final alertColor = budgetAlertColor(data.budgetedRatio);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6.r,
+      children: [
+        MeterBar(
+          fraction: data.budgetedRatio,
+          color: alertColor ?? AppColors.neutral400,
+          height: 8,
+        ),
+        Text(
+          left < 0
+              ? l10n.budgetsOverBy(money.format(-left))
+              : l10n.budgetsRemaining(
+                  money.format(left),
+                  (data.budgetedRatio * 100).round(),
+                ),
+          style: TextStyle(
+            fontSize: AppFontSize.caption,
+            color: alertColor ?? AppColors.neutral400,
+          ),
+        ),
+      ],
     );
   }
 }

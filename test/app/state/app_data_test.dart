@@ -179,6 +179,34 @@ void main() {
     expect(byName['Comida']!.alert, isFalse);
   });
 
+  test('el total presupuestado no cuenta lo gastado sin presupuesto', () async {
+    final repo = CategoryRepositoryImpl(db);
+    final categories = await repo.all();
+    final ocio = categories.firstWhere((c) => c.name == 'Ocio');
+    final hogar = categories.firstWhere((c) => c.name == 'Hogar');
+    await db.update(
+      'categories',
+      {'budget': 0},
+      where: 'id = ?',
+      whereArgs: [hogar.id],
+    );
+    for (final (id, amount) in [(ocio.id, 124.0), (hogar.id, 5000.0)]) {
+      await expenses.create(
+        date: testNow,
+        description: 'Gasto',
+        categoryId: id,
+        accountId: null,
+        amount: amount,
+      );
+    }
+
+    final state = await loadData();
+    expect(state.total, 5124);
+    expect(state.budgetedSpent, 124);
+    expect(state.budgetedRatio, closeTo(0.1, 0.0001));
+    expect(state.budgetAlerts, isEmpty);
+  });
+
   // Este test vigila que ningún trozo de `_normalizeSelections` se pierda por
   // el camino al repartirlo entre funcionalidades: toca a la vez la selección
   // de cuenta del nuevo gasto y la del formulario de transferencia.
