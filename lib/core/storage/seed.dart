@@ -6,8 +6,8 @@ import 'package:uuid/uuid.dart';
 /// Sin cuentas y sin gastos — el dinero lo pone el usuario. Los iconos y los
 /// presupuestos son los del diseño original.
 ///
-/// Los colores están tomados de `AppColors.categoryPalette` cada cinco pasos:
-/// seis tonos repartidos por la rueda, lo más separados que caben. Así la dona
+/// Los colores son uno de cada dos de `AppColors.categoryPalette`: seis tonos
+/// repartidos por la rueda, lo más separados que caben. Así la dona
 /// de Inicio se lee de un vistazo en una app recién instalada, que es la única
 /// a la que llega esta lista. Los ARGB van en crudo porque `core/` no depende
 /// de `app/`; que sigan siendo de la paleta lo vigila

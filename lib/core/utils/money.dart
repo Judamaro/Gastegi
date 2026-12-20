@@ -31,7 +31,10 @@ class MoneyLabels {
   /// `1.234,56 €`. Siempre con los dos decimales.
   String format(double n) => _f.currency.format(n);
 
-  /// Igual, con el menos tipográfico delante del todo si el importe es
+  /// `1.235 €`, para donde los céntimos no caben ni importan.
+  String formatWhole(double n) => _f.whole.format(n);
+
+  /// Igual que [format], con el menos tipográfico delante del todo si el importe es
   /// negativo: `−1.234,56 €` en español y `−€1,234.56` en inglés.
   ///
   /// Delante del todo y no delante de la cifra porque así vale para los dos
@@ -140,6 +143,11 @@ class _MoneyFormats {
         name: AppConfig.currencyCode,
         decimalDigits: maxFractionDigits,
       ),
+      whole = NumberFormat.simpleCurrency(
+        locale: locale,
+        name: AppConfig.currencyCode,
+        decimalDigits: 0,
+      ),
       grouping = NumberFormat.decimalPattern(locale),
       percent = NumberFormat.decimalPercentPattern(
         locale: locale,
@@ -159,6 +167,7 @@ class _MoneyFormats {
   }
 
   final NumberFormat currency;
+  final NumberFormat whole;
   final NumberFormat grouping;
   final NumberFormat percent;
   late final String prefix;

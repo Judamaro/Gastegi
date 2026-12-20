@@ -118,11 +118,13 @@ class AddExpenseNotifier extends Notifier<AddExpenseState> {
   }
 
   static AddExpenseState _normalized(AddExpenseState s, AppData data) {
-    // Con una sola cuenta no hay nada que elegir: pedir el toque en cada gasto
-    // sería hacer trabajar al usuario para nada.
-    final onlyAccount = s.original == null && data.accounts.length == 1
-        ? data.accounts.single.id
-        : null;
+    // Se propone la última que se usó, que suele ser la misma, y con una sola
+    // cuenta no hay nada que elegir. Pedir el toque en cada gasto sería hacer
+    // trabajar al usuario para nada; la propuesta queda a la vista y se cambia.
+    final suggested = s.original != null
+        ? null
+        : data.lastAccountId ??
+              (data.accounts.length == 1 ? data.accounts.single.id : null);
     // Al corregir vale también la cuenta que ya tenía, aunque esté archivada o
     // borrada: cambiar el importe no puede descolgar el gasto de su cuenta.
     final accountExists =
@@ -131,7 +133,7 @@ class AddExpenseNotifier extends Notifier<AddExpenseState> {
     final categoryExists =
         s.categoryId == null ||
         data.categories.any((c) => c.id == s.categoryId);
-    final accountId = accountExists ? s.accountId : onlyAccount;
+    final accountId = accountExists ? s.accountId : suggested;
     if (accountId == s.accountId && categoryExists) return s;
     return s.copyWith(
       accountId: accountId,

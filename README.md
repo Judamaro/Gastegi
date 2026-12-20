@@ -28,7 +28,7 @@ no server: your data lives in a local SQLite database.
 - Budgets close to their limit or over it, if there are any. Tap one to open its category.
 - Donut chart of spending by category. Tap a slice or a legend row to open that category.
 - Daily spending trend for the current month, stacked by category.
-- Bar chart of the last 6 months, stacked by category.
+- Bar chart of the last 6 months, stacked by category, with the total of each month.
 
 All three charts use the same colour for each category, so they can be read together.
 
@@ -42,6 +42,7 @@ All three charts use the same colour for each category, so they can be read toge
 
 - Enter the amount, then choose a category and an account.
 - Date: today, yesterday or any earlier date since 2020. Future dates are not allowed.
+- The account you used last is already selected.
 - Optional description. If you leave it empty, the expense takes the name of its category.
 
 #### History

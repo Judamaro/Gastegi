@@ -181,7 +181,11 @@ class _AmountFieldState extends ConsumerState<AmountField> {
                 // primero que se hace. Al corregir no, que taparía lo que se viene
                 // a cambiar, y no tiene por qué ser el importe.
                 autofocus: !ref.read(widget.form).isEditing,
-                textAlign: TextAlign.center,
+                // Pegada a su símbolo: centrada, el cursor del campo vacío caía
+                // justo encima del cero de la pista.
+                textAlign: money.symbolSuffix.isNotEmpty
+                    ? TextAlign.end
+                    : TextAlign.start,
                 cursorColor: AppColors.accent,
                 style: styleOf(size, color: AppColors.text),
                 keyboardType: const TextInputType.numberWithOptions(
@@ -195,8 +199,20 @@ class _AmountFieldState extends ConsumerState<AmountField> {
                   isCollapsed: true,
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(vertical: padding),
-                  hintText: zero,
-                  hintStyle: styleOf(size, color: AppColors.neutral600),
+                  // Como widget y no como `hintText` para apartarlo del cursor, que
+                  // se pinta en ese mismo borde.
+                  hint: Padding(
+                    padding: money.symbolSuffix.isNotEmpty
+                        ? EdgeInsets.only(right: _caret)
+                        : EdgeInsets.only(left: _caret),
+                    child: Text(
+                      zero,
+                      textAlign: money.symbolSuffix.isNotEmpty
+                          ? TextAlign.end
+                          : TextAlign.start,
+                      style: styleOf(size, color: AppColors.neutral600),
+                    ),
+                  ),
                 ),
                 onChanged: (value) => ref
                     .read(widget.form.notifier)

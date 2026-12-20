@@ -28,6 +28,7 @@ class AppData {
     required this.prevTotal,
     required this.expenseCount,
     required this.firstExpenseDate,
+    required this.lastAccountId,
     required this.today,
     required this.monthAnchor,
   });
@@ -42,6 +43,7 @@ class AppData {
       prevTotal = 0,
       expenseCount = 0,
       firstExpenseDate = null,
+      lastAccountId = null,
       today = dateOnly(now),
       monthAnchor = monthStart(now);
 
@@ -83,6 +85,10 @@ class AppData {
 
   /// El día del gasto más antiguo: hasta ahí se puede retroceder en Historial.
   final DateTime? firstExpenseDate;
+
+  /// La cuenta del último gasto registrado, si sigue en [accounts]. Es la que
+  /// propone «Nuevo gasto».
+  final String? lastAccountId;
 
   final DateTime today;
 

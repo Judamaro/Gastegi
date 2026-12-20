@@ -63,6 +63,21 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     return first == null ? null : DateTime.parse(first);
   }
 
+  /// Por fecha de registro y no por la del gasto: apuntar hoy uno de la semana
+  /// pasada también dice qué cuenta se está usando.
+  @override
+  Future<String?> lastAccountId() async {
+    final rows = await _db.rawQuery('''
+      SELECT e.account_id
+      FROM expenses e
+      JOIN accounts a ON a.id = e.account_id
+      WHERE e.deleted_at IS NULL AND a.deleted_at IS NULL AND a.archived = 0
+      ORDER BY e.created_at DESC, e.rowid DESC
+      LIMIT 1
+      ''');
+    return rows.isEmpty ? null : rows.single['account_id'] as String?;
+  }
+
   /// Cuántos gastos hay en total. Distingue "todavía no has registrado nada"
   /// de "no hay nada en el periodo que estás mirando".
   @override

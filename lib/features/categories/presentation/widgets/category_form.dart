@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
@@ -37,6 +38,19 @@ class CategoryForm extends ConsumerWidget {
     // La key ata los campos al registro editado: sin ella, `TextFormField`
     // conservaría el texto de la categoría anterior al cambiar de una a otra.
     final formKey = state.editingId ?? 'new';
+
+    // El color que ya tenía la categoría se ofrece siempre, aunque no sea de la
+    // paleta: sin él se abriría sin nada marcado y probar otro no tendría
+    // vuelta atrás.
+    final saved = state.isEditing
+        ? ref.watch(appDataProvider).categoryById(state.editingId!)?.colorValue
+        : null;
+    final palette = [
+      ...AppColors.categoryPalette,
+      if (saved != null &&
+          AppColors.categoryPalette.every((c) => c.toARGB32() != saved))
+        Color(saved),
+    ];
 
     final fields = <Widget>[
       Kicker(
@@ -84,13 +98,13 @@ class CategoryForm extends ConsumerWidget {
           FieldLabel(l10n.categoryFormColor),
           Wrap(
             children: [
-              for (final (i, color) in AppColors.categoryPalette.indexed)
+              for (final (i, color) in palette.indexed)
                 _ColorOption(
                   color: color,
                   label: l10n.categoryColorOption(
                     _colorName(l10n, color),
                     i + 1,
-                    AppColors.categoryPalette.length,
+                    palette.length,
                   ),
                   // El ARGB y no el `Color`: es lo que guarda la entidad, y
                   // comparar objetos de color aquí sería comparar de más.

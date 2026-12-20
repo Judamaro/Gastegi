@@ -10,8 +10,8 @@ import 'package:gastegi/core/storage/seed.dart';
 void main() {
   final palette = AppColors.categoryPalette.map((c) => c.toARGB32()).toList();
 
-  test('la paleta son 31 colores distintos', () {
-    expect(palette, hasLength(31));
+  test('la paleta son doce colores distintos', () {
+    expect(palette, hasLength(12));
     // Un repetido marcaría dos muestras a la vez: `_ColorOption` decide cuál
     // está activa comparando ARGB, no posiciones.
     expect(palette.toSet(), hasLength(palette.length));

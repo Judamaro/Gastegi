@@ -341,6 +341,7 @@ class HomePage extends ConsumerWidget {
                       (state.dailyCatTotals[c.id]!, c.color),
                 ],
                 monthAbbr: monthAbbr,
+                through: state.today.day,
               ),
             ),
             Row(
@@ -775,8 +776,9 @@ class _MonthBarsState extends State<_MonthBars> {
     );
     // Lo que le queda al lienzo cuando la etiqueta se lleva lo suyo.
     final plot = height - labelHeight;
-    // La barra más alta nunca puede invadir la banda de la etiqueta.
-    final maxBar = math.min(78.r, plot);
+    // La barra más alta nunca puede invadir la banda de la etiqueta
+    // ni el sitio de su importe.
+    final maxBar = math.min(78.r, plot - labelHeight - 2.r);
     final totales = [
       for (final (_, tramos) in widget.bars)
         tramos.fold(0.0, (a, t) => a + t.$1),
@@ -790,7 +792,7 @@ class _MonthBarsState extends State<_MonthBars> {
     // mes sin gastos se sigue viendo y el mínimo no sale de la nada.
     final minBar = 2 * AppRadius.sm * maxY / plot;
 
-    return SizedBox(
+    final chart = SizedBox(
       height: height,
       child: LayoutBuilder(
         builder: (context, caja) => BarChart(
@@ -902,6 +904,55 @@ class _MonthBarsState extends State<_MonthBars> {
         ),
       ),
     );
+
+    // El importe de cada mes, encima de su barra. Va superpuesto porque los
+    // títulos de `fl_chart` solo saben ponerse en los bordes; reparte el ancho
+    // en los mismos huecos iguales que `spaceAround`.
+    return Stack(
+      children: [
+        chart,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Row(
+              children: [
+                for (final total in totales)
+                  Expanded(
+                    child: AnimatedPadding(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      padding: EdgeInsets.only(
+                        left: 2.r,
+                        right: 2.r,
+                        bottom:
+                            labelHeight +
+                            2.r +
+                            (_entrado ? math.max(minBar, total) : minBar) *
+                                plot /
+                                maxY,
+                      ),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: total <= 0
+                            ? null
+                            : FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  money.formatWhole(total),
+                                  maxLines: 1,
+                                  style: labelStyle.copyWith(
+                                    color: AppColors.neutral400,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -919,7 +970,11 @@ class _MonthBarsState extends State<_MonthBars> {
 /// mantiene el lienzo a todo el alto: `fl_chart` reparte los valores sobre lo
 /// que le queda, así que cualquier margen se lo come a la línea.
 class _DailyTrend extends StatefulWidget {
-  const _DailyTrend({required this.series, required this.monthAbbr});
+  const _DailyTrend({
+    required this.series,
+    required this.monthAbbr,
+    required this.through,
+  });
 
   /// Opacidad del relleno de cada banda.
   ///
@@ -933,6 +988,10 @@ class _DailyTrend extends StatefulWidget {
   /// importes por día (índice 0 = día 1) y su color.
   final List<(List<double>, Color)> series;
   final String monthAbbr;
+
+  /// Último día que se dibuja: hoy. El eje sigue siendo el mes entero, pero
+  /// llevar la línea a cero hasta fin de mes decía que ya no se gastó más.
+  final int through;
 
   @override
   State<_DailyTrend> createState() => _DailyTrendState();
@@ -965,6 +1024,7 @@ class _DailyTrendState extends State<_DailyTrend> {
 
     final l10n = context.l10n;
     final money = context.money;
+    final dibujados = math.min(widget.through, dias);
 
     // Acumulado por categoría: la serie k lleva la suma de las k+1 primeras.
     final acumulado = <List<double>>[];
@@ -1035,12 +1095,13 @@ class _DailyTrendState extends State<_DailyTrend> {
               for (final (i, serie) in acumulado.indexed)
                 LineChartBarData(
                   spots: [
-                    for (var d = 0; d < dias; d++)
+                    for (var d = 0; d < dibujados; d++)
                       FlSpot(d.toDouble(), _entrado ? serie[d] : 0),
                   ],
                   color: widget.series[i].$2,
                   barWidth: stroke,
-                  dotData: const FlDotData(show: false),
+                  // El día 1 no hay recta que trazar, solo un punto.
+                  dotData: FlDotData(show: dibujados == 1),
                   // Solo la de abajo rellena contra el eje; de ahí para arriba
                   // lo hacen las bandas de `betweenBarsData`.
                   belowBarData: i == 0

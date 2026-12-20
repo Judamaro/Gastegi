@@ -249,6 +249,18 @@ void main() {
     final anterior = grupos[grupos.length - 2].barRods.single.rodStackItems;
     expect(anterior.map((t) => t.color), [colorDe(1)]);
 
+    // Cada mes con gasto lleva su importe encima, y centrado en su barra.
+    final barras = tester.getRect(findMonthBars());
+    for (final (texto, indice) in [('90', 4), ('160', 5)]) {
+      final rotulo = find.textContaining(RegExp('^$texto\\s€\$'));
+      expect(rotulo, findsOneWidget);
+      expect(
+        tester.getCenter(rotulo).dx,
+        closeTo(barras.left + barras.width * (indice + 0.5) / 6, 1),
+      );
+    }
+    expect(find.textContaining(RegExp('^0\\s€\$')), findsNothing);
+
     // Y los meses sin gasto no tienen tramos: los tapa el color de reposo.
     expect(grupos.first.barRods.single.rodStackItems, isEmpty);
   });
@@ -322,6 +334,9 @@ void main() {
     expect(arriba[11].y, 160);
     expect(abajo[2].y, 0);
     expect(arriba[2].y, 25);
+    // Hasta hoy, aunque el eje siga siendo el mes entero.
+    expect(arriba, hasLength(testNow.day));
+    expect(datos.maxX, 30);
     // Nunca puede cruzarse una banda con la de debajo.
     for (var d = 0; d < abajo.length; d++) {
       expect(

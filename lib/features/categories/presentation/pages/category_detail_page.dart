@@ -285,8 +285,7 @@ class _WeekBarsState extends State<_WeekBars> {
     // Suelo de 1: una semana sin gastos dividiría entre cero.
     final max = widget.bars.fold(1.0, (m, b) => math.max(m, b.$2));
     final maxY = max * plot / maxBar;
-    // `fl_chart` no dibuja una barra de valor cero y estira a `2·radio` la que
-    // no lo es. Este suelo es ese mismo alto en unidades del eje.
+    // `fl_chart` estira a `2·radio` cualquier barra que no valga cero. Este suelo es ese mismo alto en unidades del eje.
     final minBar = 2 * AppRadius.sm * maxY / plot;
 
     return SizedBox(
@@ -351,7 +350,11 @@ class _WeekBarsState extends State<_WeekBars> {
                   x: i,
                   barRods: [
                     BarChartRodData(
-                      toY: _entrado
+                      // Sin gasto no hay barra: un resto del color de la
+                      // categoría se leía como un gasto pequeño.
+                      toY: widget.bars[i].$2 <= 0
+                          ? 0
+                          : _entrado
                           ? math.max(minBar, widget.bars[i].$2)
                           : minBar,
                       color: widget.color,

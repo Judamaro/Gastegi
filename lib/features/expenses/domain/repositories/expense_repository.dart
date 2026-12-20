@@ -14,6 +14,9 @@ abstract interface class ExpenseRepository {
   /// El día del gasto más antiguo, o `null` si no hay ninguno.
   Future<DateTime?> firstDate();
 
+  /// La cuenta del último gasto registrado, entre las que siguen en uso.
+  Future<String?> lastAccountId();
+
   /// Cuántos gastos hay en total. Distingue "todavía no has registrado nada"
   /// de "no hay nada en el periodo que estás mirando".
   Future<int> count();

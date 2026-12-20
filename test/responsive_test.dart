@@ -97,7 +97,7 @@ void main() {
 
         // El formulario de categoría no se ve hasta que se abre, y es el
         // layout nuevo más apretado: dos `Wrap` —el de color ocupa varias
-        // filas, son 31 muestras— y un campo de importe.
+        // filas, son doce muestras— y un campo de importe.
         await tester.tap(find.text('Presupuesto').last);
         await tester.pumpAndSettle();
         await tester.tap(

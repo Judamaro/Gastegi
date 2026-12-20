@@ -1030,9 +1030,7 @@ void main() {
     }
   });
 
-  testWidgets('las 31 muestras de color caben en el formulario', (
-    tester,
-  ) async {
+  testWidgets('las muestras de color caben en el formulario', (tester) async {
     // La matriz de `responsive_test.dart` no vale para esto: `takeException()`
     // ve un `RenderFlex` desbordado, pero el selector es un `Wrap` y un punto
     // que no cabe se va a la fila siguiente o se sale sin quejarse.
@@ -1065,16 +1063,16 @@ void main() {
       );
     }
 
-    // El blanco cierra la paleta, y el anillo es casi blanco: si se pintara
-    // pegado a la muestra, elegirlo no se vería. Tiene que quedar hueco.
-    final white = swatches.at(AppColors.categoryPalette.length - 1);
-    await tester.ensureVisible(white);
+    // El anillo es casi blanco: pegado a una muestra clara no se vería. Tiene
+    // que quedar hueco.
+    final last = swatches.at(AppColors.categoryPalette.length - 1);
+    await tester.ensureVisible(last);
     await tester.pumpAndSettle();
-    await tester.tap(white);
+    await tester.tap(last);
     await tester.pumpAndSettle();
 
     final ring = find
-        .ancestor(of: white, matching: find.byType(Container))
+        .ancestor(of: last, matching: find.byType(Container))
         .first;
     final decoration =
         tester.widget<Container>(ring).decoration! as BoxDecoration;
@@ -1083,8 +1081,53 @@ void main() {
     // Y el anillo sobresale más que su propio grosor: la diferencia de más es
     // el hueco, y sin él el anillo casi blanco se fundiría con la muestra.
     final margen =
-        (tester.getRect(ring).width - tester.getRect(white).width) / 2;
+        (tester.getRect(ring).width - tester.getRect(last).width) / 2;
     expect(margen, greaterThan(stroke.width));
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('un color de fuera de la paleta se conserva y se ofrece', (
+    tester,
+  ) async {
+    await db.update(
+      'categories',
+      {'color': 0xFFFFFFFF},
+      where: 'name = ?',
+      whereArgs: ['Hogar'],
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Presupuesto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hogar'));
+    await tester.pumpAndSettle();
+
+    final swatches = find.descendant(
+      of: find.byType(CategoryForm),
+      matching: find.byWidgetPredicate(_colorSwatch),
+    );
+    // Sigue ahí después de probar otro: se puede volver atrás.
+    expect(swatches, findsNWidgets(AppColors.categoryPalette.length + 1));
+    await tester.ensureVisible(swatches.first);
+    await tester.pumpAndSettle();
+    await tester.tap(swatches.first);
+    await tester.pumpAndSettle();
+    expect(swatches, findsNWidgets(AppColors.categoryPalette.length + 1));
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('el Historial sin ningún gasto lleva a registrar el primero', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    appRouter.go(RouteNames.history);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Registrar el primero'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nuevo gasto'), findsOneWidget);
 
     appRouter.go(RouteNames.home);
     await tester.pumpAndSettle();

@@ -57,6 +57,7 @@ class AppDataNotifier extends Notifier<AppData> {
       ),
       expenseCount: await expenseRepo.count(),
       firstExpenseDate: await expenseRepo.firstDate(),
+      lastAccountId: await expenseRepo.lastAccountId(),
       today: today,
       monthAnchor: monthAnchor,
     );

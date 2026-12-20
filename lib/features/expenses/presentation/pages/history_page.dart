@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+import 'package:gastegi/app/router/route_names.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/app/state/expense_actions_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
@@ -14,12 +15,14 @@ import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/screen.dart';
 import 'package:gastegi/core/widgets/app_chip.dart';
 import 'package:gastegi/core/widgets/app_input.dart';
+import 'package:gastegi/core/widgets/primary_button.dart';
 import 'package:gastegi/core/widgets/secondary_button.dart';
 import 'package:gastegi/features/categories/domain/entities/category.dart';
 import 'package:gastegi/features/expenses/domain/entities/expense.dart';
 import 'package:gastegi/features/expenses/presentation/models/history_item.dart';
 import 'package:gastegi/features/expenses/presentation/models/history_range.dart';
 import 'package:gastegi/features/expenses/presentation/providers/history_notifier.dart';
+import 'package:go_router/go_router.dart';
 
 /// Historial: búsqueda, filtros por rango y categoría, gastos agrupados por día.
 ///
@@ -167,7 +170,12 @@ class HistoryPage extends ConsumerWidget {
                       color: AppColors.neutral500,
                     ),
                   ),
-                  if (filter.isActive && !data.hasNoExpensesAtAll)
+                  if (data.hasNoExpensesAtAll)
+                    PrimaryButton(
+                      label: l10n.homeRegisterFirst,
+                      onTap: () => context.push(RouteNames.addExpense),
+                    )
+                  else if (filter.isActive)
                     SecondaryButton(
                       label: l10n.historyClearFilters,
                       onTap: filters.clear,
