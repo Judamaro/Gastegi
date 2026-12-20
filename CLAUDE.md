@@ -184,6 +184,15 @@ eso sus series van acumuladas —la línea k es la suma de las k+1 primeras
 categorías— y la de arriba acaba siendo el total del día. Si alguna vez dejan
 de compartir orden, las tres gráficas dejan de leerse juntas sin que nada falle.
 
+**Se pinta `category.color` y se guarda `category.colorValue`.** El primero
+sale aclarado hasta 3:1 de contraste (`legibleCategoryColor`); el segundo es lo
+que eligió el usuario y lo que compara el selector.
+
+**El ámbar y el rojo (`AppColors.warning` y `danger`) son solo para avisar**, y
+siempre con un texto o un icono al lado. Por eso la barra de un presupuesto es
+neutra mientras va bien: Comida es roja y Transporte amarilla, y con su propio
+color parecerían avisos.
+
 **`fontSizeResolver: FontSizeResolvers.radius` y `splitScreenMode: true` en
 `GastegiApp` son estructurales.** El primero porque `minTextAdapt` es
 configuración muerta —`setSp` delega en el resolver y nunca alcanza la rama que

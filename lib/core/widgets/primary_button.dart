@@ -4,7 +4,7 @@ import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 
-/// Botón .btn-primary del diseño: texto y borde en acento, fondo transparente.
+/// Botón .btn-primary del diseño: texto y borde del mismo color, fondo transparente.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -12,12 +12,16 @@ class PrimaryButton extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.disabled = false,
+    this.color = AppColors.accent,
   });
 
   final String label;
   final VoidCallback onTap;
   final IconData? icon;
   final bool disabled;
+
+  /// Del texto, el icono y el borde. `AppColors.danger` si destruye algo.
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,7 @@ class PrimaryButton extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 8.r),
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.accent),
+            border: Border.all(color: color),
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Row(
@@ -42,7 +46,7 @@ class PrimaryButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 6.r,
             children: [
-              if (icon != null) Icon(icon, size: 16.r, color: AppColors.accent),
+              if (icon != null) Icon(icon, size: 16.r, color: color),
               Flexible(
                 child: Text(
                   label,
@@ -50,7 +54,7 @@ class PrimaryButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: AppFontSize.body,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.accent,
+                    color: color,
                   ),
                 ),
               ),

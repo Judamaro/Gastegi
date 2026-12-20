@@ -7,7 +7,11 @@ abstract final class AppColors {
   static const Color text = Color(0xFFE9E9ED);
   static const Color accent = Color(0xFF9184D9);
 
-  /// Lo que destruye datos. Claro a propósito: en texto da 6:1 sobre [surface].
+  /// Cerca del límite de un presupuesto. 8:1 en texto sobre [surface].
+  static const Color warning = Color(0xFFF0B24A);
+
+  /// Lo que se ha pasado, lo que falla y lo que destruye datos. Claro a
+  /// propósito: en texto da 6:1 sobre [surface].
   static const Color danger = Color(0xFFF2828A);
   static const Color divider = Color(0x29E9E9ED); // text al 16 %
 

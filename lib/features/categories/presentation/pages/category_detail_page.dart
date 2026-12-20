@@ -23,6 +23,7 @@ import 'package:gastegi/core/widgets/color_dot.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_detail_providers.dart';
+import 'package:gastegi/features/categories/presentation/widgets/budget_alert_badge.dart';
 import 'package:go_router/go_router.dart';
 
 /// Detalle de una categoría: total, presupuesto, barras semanales y gastos.
@@ -55,6 +56,9 @@ class CategoryDetailPage extends ConsumerWidget {
     final rows = withDeleted(
       ref.watch(categoryExpensesProvider(categoryId)),
       ref.watch(expenseActionsProvider(categoryId).select((s) => s.deleted)),
+    );
+    final budget = state.budgetRows.firstWhere(
+      (r) => r.category.id == categoryId,
     );
     final l10n = context.l10n;
     final dates = context.dates;
@@ -130,18 +134,26 @@ class CategoryDetailPage extends ConsumerWidget {
                   // Sin presupuesto no hay nada que medir: la barra vacía se
                   // leería como «no has gastado».
                   if (cat.budget > 0)
-                    MeterBar(fraction: catTotal / cat.budget, color: cat.color),
-                  Text(
-                    cat.budget > 0
-                        ? l10n.categoryBudgetLine(
-                            money.format(catTotal),
-                            money.format(cat.budget),
-                          )
-                        : l10n.budgetsNoBudget,
-                    style: TextStyle(
-                      fontSize: AppFontSize.caption,
-                      color: AppColors.neutral500,
-                    ),
+                    MeterBar(fraction: budget.ratio, color: budget.barColor),
+                  Row(
+                    spacing: 8.r,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          cat.budget > 0
+                              ? l10n.categoryBudgetLine(
+                                  money.format(catTotal),
+                                  money.format(cat.budget),
+                                )
+                              : l10n.budgetsNoBudget,
+                          style: TextStyle(
+                            fontSize: AppFontSize.caption,
+                            color: AppColors.neutral500,
+                          ),
+                        ),
+                      ),
+                      if (budget.alert) BudgetAlertBadge(row: budget),
+                    ],
                   ),
                 ],
               ),

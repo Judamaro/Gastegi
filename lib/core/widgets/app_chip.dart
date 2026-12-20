@@ -28,6 +28,9 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accentText = color ?? AppColors.accent300;
+    // El color de una categoría llega a 3:1, que basta para el icono y el borde
+    // pero no para leer su nombre.
+    final labelColor = color == null ? AppColors.accent300 : AppColors.text;
     final borderColor = color ?? AppColors.accent;
     return InkWell(
       onTap: onTap,
@@ -56,7 +59,7 @@ class AppChip extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: AppFontSize.label,
-                color: active ? accentText : AppColors.neutral400,
+                color: active ? labelColor : AppColors.neutral400,
               ),
             ),
           ],

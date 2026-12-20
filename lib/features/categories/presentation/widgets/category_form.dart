@@ -5,6 +5,7 @@ import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
+import 'package:gastegi/app/theme/entity_visuals.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_chip.dart';
@@ -142,7 +143,7 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
           categoryFailureMessage(l10n, state.failure!),
           style: TextStyle(
             fontSize: AppFontSize.label,
-            color: AppColors.accent,
+            color: AppColors.danger,
           ),
         ),
       Row(
@@ -215,7 +216,11 @@ class _ColorOption extends StatelessWidget {
           // grande el selector se comía media pantalla de formulario.
           width: 26.r,
           height: 26.r,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          // Como se verá puesta, no como se guarda.
+          decoration: BoxDecoration(
+            color: legibleCategoryColor(color),
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     );

@@ -109,7 +109,7 @@ class AccountForm extends ConsumerWidget {
             accountFailureMessage(l10n, state.failure!),
             style: TextStyle(
               fontSize: AppFontSize.label,
-              color: AppColors.accent,
+              color: AppColors.danger,
             ),
           ),
         Row(

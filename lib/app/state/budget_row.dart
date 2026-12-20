@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
-import 'package:gastegi/app/theme/entity_visuals.dart';
 import 'package:gastegi/features/categories/domain/entities/category.dart';
 
 /// Fila derivada de la pantalla de presupuestos: cuánto lleva gastado una
@@ -26,9 +25,15 @@ class BudgetRow {
   /// Se ha pasado del presupuesto.
   final bool over;
 
-  Color get barColor => over
-      ? AppColors.accent300
+  /// Ámbar cerca del límite, rojo al pasarlo y `null` si no hay nada que avisar.
+  Color? get alertColor => over
+      ? AppColors.danger
       : alert
-      ? AppColors.accent
-      : category.color;
+      ? AppColors.warning
+      : null;
+
+  /// Neutra mientras todo va bien, y no del color de la categoría: las hay
+  /// rojas y amarillas, y su barra se leería como un aviso. De qué categoría es
+  /// ya lo dice el punto junto al nombre.
+  Color get barColor => alertColor ?? AppColors.neutral400;
 }

@@ -54,6 +54,7 @@ class DeleteAccountConfirm extends ConsumerWidget {
               constraints: BoxConstraints(minWidth: 110.r),
               child: PrimaryButton(
                 label: l10n.commonDelete,
+                color: AppColors.danger,
                 onTap: form.confirmDelete,
               ),
             ),

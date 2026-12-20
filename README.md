@@ -66,7 +66,7 @@ All three charts use the same colour for each category, so they can be read toge
 #### Budgets
 
 - Give each category a monthly budget, and see how much you have spent and how much is left.
-- A **Warning** label appears at 90% of a budget, and an **Over** label at 100%.
+- An amber **Warning** label appears at 90% of a budget, and a red **Over** label at 100%.
 - Create, rename, recolour and delete categories. A category with expenses cannot be deleted; if you
   no longer use it, set its budget to zero.
 

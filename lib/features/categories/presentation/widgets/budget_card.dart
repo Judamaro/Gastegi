@@ -13,6 +13,7 @@ import 'package:gastegi/core/widgets/app_icon_button.dart';
 import 'package:gastegi/core/widgets/color_dot.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
+import 'package:gastegi/features/categories/presentation/widgets/budget_alert_badge.dart';
 
 /// Tarjeta de una categoría en Presupuestos: progreso del mes, aviso de umbral
 /// y los dos accesos a su edición.
@@ -72,37 +73,7 @@ class BudgetCard extends ConsumerWidget {
                     style: TextStyle(fontSize: AppFontSize.body),
                   ),
                 ),
-                if (row.alert)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 10.r,
-                      vertical: 3.r,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.accent),
-                      borderRadius: BorderRadius.circular(6.r),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 4.r,
-                      children: [
-                        Icon(
-                          AppIcons.warning,
-                          size: 11.r,
-                          color: AppColors.accent,
-                        ),
-                        Text(
-                          row.over
-                              ? l10n.budgetsAlertOver
-                              : l10n.budgetsAlertNear,
-                          style: TextStyle(
-                            fontSize: AppFontSize.caption,
-                            color: AppColors.accent,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                if (row.alert) BudgetAlertBadge(row: row),
                 // «Gastado / presupuesto» casi dobla su ancho con la moneda
                 // puesta, y comparte fila con el chip de aviso.
                 Flexible(
@@ -144,7 +115,7 @@ class BudgetCard extends ConsumerWidget {
                           ),
                     style: TextStyle(
                       fontSize: AppFontSize.caption,
-                      color: AppColors.neutral600,
+                      color: row.alertColor ?? AppColors.neutral600,
                     ),
                   ),
                 ),

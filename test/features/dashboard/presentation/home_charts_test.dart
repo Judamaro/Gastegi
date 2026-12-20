@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gastegi/app/app.dart';
 import 'package:gastegi/app/router/app_router.dart';
 import 'package:gastegi/app/router/route_names.dart';
+import 'package:gastegi/app/theme/entity_visuals.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
 import 'package:gastegi/features/accounts/data/repositories/account_repository_impl.dart';
 import 'package:gastegi/features/categories/presentation/pages/category_detail_page.dart';
@@ -232,7 +233,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final grupos = tester.widget<BarChart>(findMonthBars()).data.barGroups;
-    Color colorDe(int indice) => Color(cats[indice]['color']! as int);
+    Color colorDe(int indice) =>
+        legibleCategoryColor(Color(cats[indice]['color']! as int));
 
     // El mes en curso: dos tramos, en el orden de `state.categories`, que es el
     // mismo de la leyenda de la dona.
@@ -300,7 +302,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final datos = tester.widget<LineChart>(find.byType(LineChart)).data;
-    Color colorDe(int indice) => Color(cats[indice]['color']! as int);
+    Color colorDe(int indice) =>
+        legibleCategoryColor(Color(cats[indice]['color']! as int));
 
     // Una línea por categoría con gasto, en el orden de la leyenda.
     expect(datos.lineBarsData.map((l) => l.color), [colorDe(0), colorDe(1)]);

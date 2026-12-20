@@ -339,7 +339,7 @@ class _SaveButton extends ConsumerWidget {
               missing.join('\n'),
               style: TextStyle(
                 fontSize: AppFontSize.label,
-                color: AppColors.accent300,
+                color: AppColors.danger,
               ),
             ),
           ),
