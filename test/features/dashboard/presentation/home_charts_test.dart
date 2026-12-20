@@ -367,6 +367,35 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'barra $i');
+      // Solo el mes en curso tiene gastos, y es el único que lleva a algo.
+      expect(
+        find.text('Compra').evaluate().length,
+        i == 5 ? 1 : 0,
+        reason: 'barra $i',
+      );
     }
+    expect(find.text('Agosto 2026'), findsOneWidget);
+  });
+
+  testWidgets('la barra de un mes cerrado abre ese mes', (tester) async {
+    final id = (await db.query('categories', limit: 1)).single['id']! as String;
+    await ExpenseRepositoryImpl(db).create(
+      date: DateTime(2026, 7, 3),
+      description: 'De julio',
+      categoryId: id,
+      accountId: null,
+      amount: 100,
+    );
+    await pumpHome(tester);
+    final barras = tester.getRect(findMonthBars());
+    await tester.tapAt(
+      Offset(
+        barras.left + barras.width / 6 * 4.5,
+        barras.bottom - barras.height * 0.2,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Julio 2026'), findsOneWidget);
+    expect(find.text('De julio'), findsOneWidget);
   });
 }

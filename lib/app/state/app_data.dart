@@ -26,6 +26,7 @@ class AppData {
     required this.window,
     required this.monthlySums,
     required this.expenseCount,
+    required this.firstExpenseDate,
     required this.today,
     required this.monthAnchor,
   });
@@ -38,6 +39,7 @@ class AppData {
       window = const [],
       monthlySums = const {},
       expenseCount = 0,
+      firstExpenseDate = null,
       today = dateOnly(now),
       monthAnchor = monthStart(now);
 
@@ -69,6 +71,9 @@ class AppData {
 
   /// Gastos registrados en total, en cualquier fecha.
   final int expenseCount;
+
+  /// El día del gasto más antiguo: hasta ahí se puede retroceder en Historial.
+  final DateTime? firstExpenseDate;
 
   final DateTime today;
 

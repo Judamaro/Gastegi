@@ -52,6 +52,7 @@ class AppDataNotifier extends Notifier<AppData> {
         from: addMonths(monthAnchor, -AppData.monthsBack),
       ),
       expenseCount: await expenseRepo.count(),
+      firstExpenseDate: await expenseRepo.firstDate(),
       today: today,
       monthAnchor: monthAnchor,
     );

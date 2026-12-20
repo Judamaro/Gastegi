@@ -4,13 +4,14 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/app/state/expense_actions_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
+import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/app/theme/entity_visuals.dart';
 import 'package:gastegi/app/widgets/expense_row.dart';
+import 'package:gastegi/core/utils/date_utils.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/screen.dart';
-import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_chip.dart';
 import 'package:gastegi/core/widgets/app_input.dart';
 import 'package:gastegi/core/widgets/secondary_button.dart';
@@ -45,13 +46,8 @@ class HistoryPage extends ConsumerWidget {
     final dates = context.dates;
     final page = AppSpacing.page;
 
-    String rangeLabel(HistoryRange r) => switch (r) {
-      HistoryRange.month => l10n.historyRangeMonth,
-      HistoryRange.last15 => l10n.historyRangeLast15,
-      HistoryRange.last7 => l10n.historyRangeLast7,
-    };
-
-    final savedOutOfRange = filter.savedOutOfRange;
+    final filtered = ref.watch(filteredExpensesProvider);
+    final month = filter.month ?? data.monthAnchor;
 
     return CustomScrollView(
       // Al quitar los filtros de golpe se rehace: vacía el buscador y vuelve
@@ -71,40 +67,32 @@ class HistoryPage extends ConsumerWidget {
                 ),
               ),
               SizedBox(height: 12.r),
-              if (savedOutOfRange != null) ...[
-                AppCard(
-                  children: [
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        l10n.historySavedOutOfRange(
-                          dates.fullDate(savedOutOfRange),
-                        ),
-                        style: TextStyle(fontSize: AppFontSize.bodySm),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.r),
-              ],
+              _MonthSelector(month: month),
+              SizedBox(height: 12.r),
               AppInput(
                 hint: l10n.historySearchHint,
                 onChanged: filters.setSearch,
               ),
               SizedBox(height: 12.r),
-              Wrap(
-                spacing: 6.r,
-                runSpacing: 6.r,
-                children: [
-                  for (final range in HistoryRange.values)
-                    AppChip(
-                      label: rangeLabel(range),
-                      active: filter.range == range,
-                      onTap: () => filters.setRange(range),
-                    ),
-                ],
-              ),
-              SizedBox(height: 12.r),
+              // Cuentan desde hoy: en un mes cerrado no dicen nada.
+              if (filter.month == null) ...[
+                Wrap(
+                  spacing: 6.r,
+                  runSpacing: 6.r,
+                  children: [
+                    for (final (range, label) in [
+                      (HistoryRange.last15, l10n.historyRangeLast15),
+                      (HistoryRange.last7, l10n.historyRangeLast7),
+                    ])
+                      AppChip(
+                        label: label,
+                        active: filter.range == range,
+                        onTap: () => filters.toggleRange(range),
+                      ),
+                  ],
+                ),
+                SizedBox(height: 12.r),
+              ],
               Wrap(
                 spacing: 6.r,
                 runSpacing: 6.r,
@@ -124,6 +112,10 @@ class HistoryPage extends ConsumerWidget {
                     ),
                 ],
               ),
+              if (filtered.isNotEmpty) ...[
+                SizedBox(height: 16.r),
+                _Summary(expenses: filtered),
+              ],
             ],
           ),
         ),
@@ -152,7 +144,7 @@ class HistoryPage extends ConsumerWidget {
             },
           ),
         ),
-        if (items.isEmpty)
+        if (items.isEmpty && !ref.watch(historyLoadingProvider))
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(page.left, 36.r, page.right, 24.r),
@@ -168,7 +160,7 @@ class HistoryPage extends ConsumerWidget {
                         : filter.isActive
                         ? l10n.historyEmptyForFilters
                         : l10n.homeNoExpensesInMonth(
-                            dates.monthName(data.monthAnchor).toLowerCase(),
+                            dates.monthName(month).toLowerCase(),
                           ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -212,6 +204,119 @@ class _ExpenseRow extends StatelessWidget {
       ),
       icon: category?.icon,
       iconColor: category?.color,
+    );
+  }
+}
+
+/// «‹ Agosto 2026 ›», del mes del primer gasto al que está en curso.
+class _MonthSelector extends ConsumerWidget {
+  const _MonthSelector({required this.month});
+
+  final DateTime month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(appDataProvider);
+    final setMonth = ref.read(historyFilterProvider.notifier).setMonth;
+    final l10n = context.l10n;
+    final first = monthStart(data.firstExpenseDate ?? data.monthAnchor);
+    return Row(
+      children: [
+        _MonthArrow(
+          icon: AppIcons.caretLeft,
+          label: l10n.historyPreviousMonth,
+          onTap: month.isAfter(first)
+              ? () => setMonth(addMonths(month, -1))
+              : null,
+        ),
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              context.dates.monthTitle(month),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppFontSize.body,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+        _MonthArrow(
+          icon: AppIcons.caretRight,
+          label: l10n.historyNextMonth,
+          onTap: month.isBefore(data.monthAnchor)
+              ? () => setMonth(addMonths(month, 1))
+              : null,
+        ),
+      ],
+    );
+  }
+}
+
+class _MonthArrow extends StatelessWidget {
+  const _MonthArrow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+
+  /// Nulo cuando no hay más meses por ese lado.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: SizedBox.square(
+          dimension: kMinTouchTarget,
+          child: Icon(
+            icon,
+            size: 18.r,
+            color: onTap == null ? AppColors.divider : AppColors.text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cuántos gastos se están viendo y cuánto suman.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.expenses});
+
+  final List<Expense> expenses;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: 12.r,
+      children: [
+        Expanded(
+          child: Text(
+            context.l10n.historyCount(expenses.length),
+            style: TextStyle(
+              fontSize: AppFontSize.bodySm,
+              color: AppColors.neutral500,
+            ),
+          ),
+        ),
+        Text(
+          context.money.format(expenses.fold(0, (a, e) => a + e.val)),
+          style: TextStyle(
+            fontSize: AppFontSize.subtitle,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 }

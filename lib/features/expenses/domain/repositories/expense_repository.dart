@@ -5,6 +5,12 @@ abstract interface class ExpenseRepository {
   /// Gastos desde [from] (incluido), del más reciente al más antiguo.
   Future<List<Expense>> since(DateTime from);
 
+  /// Los gastos del mes de [month], en el mismo orden que [since].
+  Future<List<Expense>> inMonth(DateTime month);
+
+  /// El día del gasto más antiguo, o `null` si no hay ninguno.
+  Future<DateTime?> firstDate();
+
   /// Cuántos gastos hay en total. Distingue "todavía no has registrado nada"
   /// de "no hay nada en el periodo que estás mirando".
   Future<int> count();

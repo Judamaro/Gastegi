@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gastegi/app/router/app_shell.dart';
 import 'package:gastegi/app/router/branch_transition.dart';
 import 'package:gastegi/app/router/route_names.dart';
@@ -9,6 +10,7 @@ import 'package:gastegi/features/dashboard/presentation/pages/home_page.dart';
 import 'package:gastegi/features/expenses/domain/entities/expense.dart';
 import 'package:gastegi/features/expenses/presentation/pages/add_expense_page.dart';
 import 'package:gastegi/features/expenses/presentation/pages/history_page.dart';
+import 'package:gastegi/features/expenses/presentation/providers/history_notifier.dart';
 import 'package:go_router/go_router.dart';
 
 /// Navegación de la aplicación.
@@ -32,7 +34,15 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: RouteNames.home,
-              builder: (context, state) => const HomePage(),
+              builder: (context, state) => HomePage(
+                onOpenMonth: (month) {
+                  ProviderScope.containerOf(
+                    context,
+                    listen: false,
+                  ).read(historyFilterProvider.notifier).showMonthOf(month);
+                  context.go(RouteNames.history);
+                },
+              ),
               routes: [
                 // Anidado bajo Inicio, que es de donde se abre: así la pestaña
                 // de Inicio se queda encendida mientras se mira el detalle.

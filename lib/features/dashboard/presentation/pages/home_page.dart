@@ -25,7 +25,11 @@ import 'package:go_router/go_router.dart';
 /// Inicio: total del mes, comparación con el mes anterior, dona por categoría,
 /// tendencia diaria y últimos 6 meses.
 class HomePage extends ConsumerWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.onOpenMonth});
+
+  /// Abre los gastos de un mes. Lo pone el router: el historial es de otra
+  /// funcionalidad, y esta no puede importar su estado.
+  final ValueChanged<DateTime> onOpenMonth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -346,6 +350,7 @@ class HomePage extends ConsumerWidget {
               children: [
                 Kicker(l10n.homeLastSixMonths),
                 _MonthBars(
+                  onTap: (i) => onOpenMonth(state.monthCatTotals[i].$1),
                   bars: [
                     for (final (mes, porCategoria) in state.monthCatTotals)
                       (
@@ -601,7 +606,10 @@ class _CategoryDonutState extends State<_CategoryDonut> {
 /// eje y no en fracciones, así que se despejan aquí a partir del ancho que da
 /// el `LayoutBuilder` y del alto medido de la etiqueta.
 class _MonthBars extends StatefulWidget {
-  const _MonthBars({required this.bars});
+  const _MonthBars({required this.bars, required this.onTap});
+
+  /// Recibe el índice de la barra.
+  final ValueChanged<int> onTap;
 
   /// Pares (etiqueta del mes, tramos). Cada tramo es un par (importe, color) y
   /// solo vienen las categorías con gasto ese mes.
@@ -700,6 +708,14 @@ class _MonthBarsState extends State<_MonthBars> {
               ),
             ),
             barTouchData: BarTouchData(
+              // Al soltar y no al pulsar: mientras el dedo está puesto se lee el
+              // importe en el globo. Un mes sin gastos no tiene nada que abrir.
+              touchCallback: (event, response) {
+                final i = response?.spot?.touchedBarGroupIndex;
+                if (event is FlTapUpEvent && i != null && totales[i] > 0) {
+                  widget.onTap(i);
+                }
+              },
               touchTooltipData: BarTouchTooltipData(
                 getTooltipColor: (_) => AppColors.neutral900,
                 tooltipBorder: const BorderSide(color: AppColors.divider),

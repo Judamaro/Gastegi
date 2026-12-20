@@ -55,13 +55,14 @@
 
   "historyTitle": "History",
   "historySearchHint": "Search expense…",
-  "historyRangeMonth": "Whole month",
+  "historyPreviousMonth": "Previous month",
+  "historyNextMonth": "Next month",
+  "historyCount": "{count, plural, one{{count} expense} other{{count} expenses}}",
   "historyRangeLast15": "Last 15 days",
   "historyRangeLast7": "Last 7 days",
   "historyEmptyEver": "No expenses recorded yet",
   "historyEmptyForFilters": "No expenses match these filters.",
   "historyClearFilters": "Clear filters",
-  "historySavedOutOfRange": "Expense saved on {date}. Only the current month and the 14 days before it are shown here.",
   "historyExpenseSubtitle": "{category} · {account}",
 
   "expenseDeleted": "Expense deleted",

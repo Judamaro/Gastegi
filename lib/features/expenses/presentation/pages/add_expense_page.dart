@@ -355,7 +355,7 @@ class _SaveButton extends ConsumerWidget {
               if (context.mounted) context.pop();
               return;
             }
-            history.showSaved(date);
+            history.showMonthOf(date);
             if (context.mounted) context.go(RouteNames.history);
           },
         ),

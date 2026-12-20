@@ -46,7 +46,9 @@ All three charts use the same colour for each category, so they can be read toge
 #### History
 
 - Expenses grouped by day.
-- Filter by period (whole month, last 15 days or last 7 days) and by category.
+- Go back month by month, as far as your first expense. Each month shows how many expenses it has and
+  what they add up to. Tapping a month in the Home bar chart opens it here.
+- Filter by category and, in the current month, by the last 15 or 7 days.
 - Search by description or category name.
 - Tap an expense to edit or delete it, here or in the detail of its category. Deleting takes effect at
   once, and you can undo it until you make another change or leave the screen.
@@ -90,8 +92,7 @@ All three charts use the same colour for each category, so they can be read toge
 - Only expenses are tracked. There is no income; to reflect money coming in, edit the account
   balance.
 - The currency is always the euro.
-- History covers the current month and the 14 days before it. Older months only appear as totals in
-  the Home bar chart, up to 6 months back.
+- The detail of a category only covers the current month.
 - Transfers update balances, but there is no screen that lists them.
 - There is no backup, export or sync between devices, so your data stays on that one device.
 

@@ -267,6 +267,56 @@ void main() {
     await leave(tester);
   });
 
+  testWidgets('las flechas recorren los meses hasta el primer gasto', (
+    tester,
+  ) async {
+    await add('Pan', 30);
+    await expenses.create(
+      date: DateTime(2026, 6, 10),
+      description: 'Viejo',
+      categoryId: categories['Comida']!,
+      accountId: cash,
+      amount: 12,
+    );
+    await pumpHistory(tester);
+    expect(find.text('Agosto 2026'), findsOneWidget);
+    expect(find.text('1 gasto'), findsOneWidget);
+
+    final atras = find.bySemanticsLabel('Mes anterior');
+    await tester.tap(atras);
+    await tester.pumpAndSettle();
+    expect(find.text('Julio 2026'), findsOneWidget);
+    expect(find.text('Aún no has registrado gastos en julio.'), findsOneWidget);
+    expect(find.text('Últimos 7 días'), findsNothing);
+
+    await tester.tap(atras);
+    await tester.pumpAndSettle();
+    expect(find.text('Viejo'), findsOneWidget);
+
+    // Es el primero: de aquí no se pasa.
+    await tester.tap(atras);
+    await tester.pumpAndSettle();
+    expect(find.text('Junio 2026'), findsOneWidget);
+
+    // Un gasto de un mes cerrado se elimina y se recupera igual.
+    await tap(tester, 'Viejo');
+    await tap(tester, 'Eliminar');
+    expect(find.text('Gasto eliminado'), findsOneWidget);
+    expect(find.text('Viejo'), findsNothing);
+    await tap(tester, 'Deshacer');
+    expect(find.text('Viejo'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Mes siguiente'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Mes siguiente'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Mes siguiente'));
+    await tester.pumpAndSettle();
+    expect(find.text('Agosto 2026'), findsOneWidget);
+    expect(find.text('Pan'), findsOneWidget);
+    await leave(tester);
+  });
+
   testWidgets('la ruta de edición sin gasto no revienta', (tester) async {
     await pumpHistory(tester);
     appRouter.go(RouteNames.editExpense);
