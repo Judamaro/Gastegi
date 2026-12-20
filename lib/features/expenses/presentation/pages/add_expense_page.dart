@@ -119,6 +119,7 @@ class _Header extends StatelessWidget {
         ),
         AppIconButton(
           icon: AppIcons.x,
+          label: context.l10n.commonClose,
           // Volver a donde se estaba, en vez de aterrizar siempre en Inicio:
           // para eso está el router.
           onTap: () =>
@@ -170,7 +171,6 @@ class _Fields extends ConsumerWidget {
             FieldLabel(l10n.addExpenseCategory),
             Wrap(
               spacing: 6.r,
-              runSpacing: 6.r,
               children: [
                 for (final c in data.categories)
                   AppChip(
@@ -213,7 +213,6 @@ class _Fields extends ConsumerWidget {
             else
               Wrap(
                 spacing: 6.r,
-                runSpacing: 6.r,
                 children: [
                   for (final a in data.accounts)
                     AppChip(
@@ -242,7 +241,6 @@ class _Fields extends ConsumerWidget {
             FieldLabel(l10n.addExpenseDate),
             Wrap(
               spacing: 6.r,
-              runSpacing: 6.r,
               children: [
                 AppChip(
                   label: l10n.commonToday,

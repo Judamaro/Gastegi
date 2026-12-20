@@ -7,6 +7,7 @@ import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/money_input_formatter.dart';
+import 'package:gastegi/core/utils/screen.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
 import 'package:gastegi/features/expenses/presentation/providers/add_expense_notifier.dart';
 
@@ -89,7 +90,7 @@ class _AmountFieldState extends ConsumerState<AmountField> {
     final typed = money.typedNumber(amount);
     // Con el campo vacío se mide el cero de la pista, que es lo que se ve.
     final shown = typed.isEmpty ? zero : typed;
-    final color = amount.isEmpty ? AppColors.neutral700 : AppColors.text;
+    final color = amount.isEmpty ? AppColors.neutral600 : AppColors.text;
 
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -140,6 +141,18 @@ class _AmountFieldState extends ConsumerState<AmountField> {
           ),
     );
 
+    final padding = math.max<double>(
+      0,
+      (kMinTouchTarget -
+              textHeight(
+                zero,
+                style: styleOf(size),
+                scaler: scaler,
+                direction: direction,
+              )) /
+          2,
+    );
+
     return GestureDetector(
       // Con la cifra corta el campo mide poco más que un dígito: el toque se
       // recoge en toda la franja del visor y no solo encima de la cifra.
@@ -155,36 +168,40 @@ class _AmountFieldState extends ConsumerState<AmountField> {
           // contenido, así que parpadearía al vaciar la cifra.
           if (money.symbolPrefix.isNotEmpty)
             Text(money.symbolPrefix, style: styleOf(size, color: color)),
-          SizedBox(
-            width: width,
-            child: TextField(
-              key: amountFieldKey,
-              controller: _controller,
-              focusNode: _focus,
-              // El teclado sube al abrir un gasto nuevo: teclear el importe es lo
-              // primero que se hace. Al corregir no, que taparía lo que se viene
-              // a cambiar, y no tiene por qué ser el importe.
-              autofocus: !ref.read(widget.form).isEditing,
-              textAlign: TextAlign.center,
-              cursorColor: AppColors.accent,
-              style: styleOf(size, color: AppColors.text),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+          Semantics(
+            label: context.l10n.transferAmount,
+            child: SizedBox(
+              // Con un solo dígito mide algo menos de lo que pide el dedo.
+              width: math.max(kMinTouchTarget, width),
+              child: TextField(
+                key: amountFieldKey,
+                controller: _controller,
+                focusNode: _focus,
+                // El teclado sube al abrir un gasto nuevo: teclear el importe es lo
+                // primero que se hace. Al corregir no, que taparía lo que se viene
+                // a cambiar, y no tiene por qué ser el importe.
+                autofocus: !ref.read(widget.form).isEditing,
+                textAlign: TextAlign.center,
+                cursorColor: AppColors.accent,
+                style: styleOf(size, color: AppColors.text),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [MoneyInputFormatter(money)],
+                decoration: InputDecoration(
+                  // Es un visor, no un campo de formulario: sin borde, sin
+                  // relleno y sin el hueco vertical que `InputDecorator` reserva
+                  // para el rótulo.
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(vertical: padding),
+                  hintText: zero,
+                  hintStyle: styleOf(size, color: AppColors.neutral600),
+                ),
+                onChanged: (value) => ref
+                    .read(widget.form.notifier)
+                    .setAmount(money.canonical(value)),
               ),
-              inputFormatters: [MoneyInputFormatter(money)],
-              decoration: InputDecoration(
-                // Es un visor, no un campo de formulario: sin borde, sin
-                // relleno y sin el hueco vertical que `InputDecorator` reserva
-                // para el rótulo.
-                isCollapsed: true,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                hintText: zero,
-                hintStyle: styleOf(size, color: AppColors.neutral700),
-              ),
-              onChanged: (value) => ref
-                  .read(widget.form.notifier)
-                  .setAmount(money.canonical(value)),
             ),
           ),
           if (money.symbolSuffix.isNotEmpty)

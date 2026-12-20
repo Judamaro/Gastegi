@@ -66,7 +66,11 @@ class AccountsPage extends ConsumerWidget {
                   ),
                 ),
               ),
-              AppIconButton(icon: AppIcons.plusCircle, onTap: openForm),
+              AppIconButton(
+                icon: AppIcons.plusCircle,
+                label: l10n.accountFormNewTitle,
+                onTap: openForm,
+              ),
             ],
           ),
           Column(

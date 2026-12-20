@@ -10,6 +10,7 @@ import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/widgets/content_width.dart';
+import 'package:gastegi/core/widgets/tap_target.dart';
 import 'package:go_router/go_router.dart';
 
 /// Barra de pestañas: inferior, o lateral en una tableta tumbada.
@@ -112,9 +113,10 @@ class _TabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.accent : AppColors.neutral600;
-    return InkWell(
+    final color = active ? AppColors.accent : AppColors.neutral500;
+    return TapTarget(
       onTap: onTap,
+      selected: active,
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: 6.r),
         child: Column(

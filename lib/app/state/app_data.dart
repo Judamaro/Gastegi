@@ -147,6 +147,17 @@ class AppData {
     return totals;
   }();
 
+  /// El día del mes en que más se ha gastado y cuánto.
+  (DateTime, double) get topDay {
+    var day = 0;
+    var top = 0.0;
+    for (var i = 0; i < daysInCurrentMonth; i++) {
+      final amount = dailyCatTotals.values.fold(0.0, (a, d) => a + d[i]);
+      if (amount > top) (day, top) = (i, amount);
+    }
+    return (DateTime(monthAnchor.year, monthAnchor.month, day + 1), top);
+  }
+
   /// Barras de los últimos 6 meses, desglosadas por categoría; el mes en curso
   /// usa el desglose en vivo.
   ///

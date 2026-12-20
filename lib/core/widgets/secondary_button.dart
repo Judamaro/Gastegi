@@ -3,6 +3,7 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
+import 'package:gastegi/core/utils/screen.dart';
 
 /// Botón .btn-secondary: borde divisor, texto normal.
 class SecondaryButton extends StatelessWidget {
@@ -11,7 +12,6 @@ class SecondaryButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.color,
-    this.minHeight = 0,
   });
 
   final String label;
@@ -20,31 +20,31 @@ class SecondaryButton extends StatelessWidget {
   /// Color del texto y del borde. Nulo, los de siempre.
   final Color? color;
 
-  /// Alto mínimo en dp reales, sin escalar. Ver `kMinTouchTarget`.
-  final double minHeight;
-
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: Container(
-        constraints: BoxConstraints(minHeight: minHeight),
-        padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 8.r),
-        decoration: BoxDecoration(
-          border: Border.all(color: color ?? AppColors.divider),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        // Centra cuando `minHeight` sobra, sin ensanchar el botón.
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: AppFontSize.body,
-              fontWeight: FontWeight.w500,
-              color: color,
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+          padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 8.r),
+          decoration: BoxDecoration(
+            border: Border.all(color: color ?? AppColors.divider),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          // Centra cuando el alto mínimo sobra, sin ensanchar el botón.
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: AppFontSize.body,
+                fontWeight: FontWeight.w500,
+                color: color,
+              ),
             ),
           ),
         ),

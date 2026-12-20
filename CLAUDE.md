@@ -213,6 +213,17 @@ apaisado la app sale en miniatura. Los fija `test/app/screen_scale_test.dart`.
 `ContentWidth` van en dp reales: son límites del dispositivo y de legibilidad,
 no medidas del diseño, y escalarlos los movería justo donde deciden algo.
 
+### Accesibilidad
+
+**Lo que se toca va en `TapTarget`, que mide al menos 48 dp reales aunque se
+dibuje más pequeño**, y lo que no lleva texto necesita un `label`. Lo recorre
+`test/accessibility_test.dart` pantalla por pantalla: una pantalla nueva hay que
+añadirla ahí.
+
+**El rótulo de un campo se pasa también como `label` de `AppInput`.** Nada de
+envolver los dos en `MergeSemantics`: alrededor de un campo de texto hace saltar
+una aserción del propio Flutter.
+
 ### Fechas y números
 
 **Los días se restan con `daysBefore()` o `DateTime(y, m, d - n)`, jamás con

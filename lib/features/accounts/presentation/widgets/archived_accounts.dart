@@ -116,7 +116,6 @@ class _ArchivedRow extends ConsumerWidget {
                 ref.read(accountFormProvider.notifier).restore(account.id),
             child: SecondaryButton(
               label: context.l10n.accountsRestore,
-              minHeight: kMinTouchTarget,
               onTap: () =>
                   ref.read(accountFormProvider.notifier).restore(account.id),
             ),

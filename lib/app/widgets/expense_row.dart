@@ -121,14 +121,9 @@ class _ActionsState extends State<_Actions> {
           SecondaryButton(
             label: context.l10n.commonDelete,
             color: AppColors.danger,
-            minHeight: kMinTouchTarget,
             onTap: widget.onDelete,
           ),
-          SecondaryButton(
-            label: context.l10n.commonEdit,
-            minHeight: kMinTouchTarget,
-            onTap: widget.onEdit,
-          ),
+          SecondaryButton(label: context.l10n.commonEdit, onTap: widget.onEdit),
         ],
       ),
     );
@@ -159,11 +154,7 @@ class _Deleted extends StatelessWidget {
               ),
             ),
           ),
-          SecondaryButton(
-            label: context.l10n.commonUndo,
-            minHeight: kMinTouchTarget,
-            onTap: onUndo,
-          ),
+          SecondaryButton(label: context.l10n.commonUndo, onTap: onUndo),
         ],
       ),
     );

@@ -78,7 +78,6 @@ class HistoryPage extends ConsumerWidget {
               if (filter.month == null) ...[
                 Wrap(
                   spacing: 6.r,
-                  runSpacing: 6.r,
                   children: [
                     for (final (range, label) in [
                       (HistoryRange.last15, l10n.historyRangeLast15),
@@ -95,7 +94,6 @@ class HistoryPage extends ConsumerWidget {
               ],
               Wrap(
                 spacing: 6.r,
-                runSpacing: 6.r,
                 children: [
                   // `null` es "todas": el chip lleva etiqueta, pero el filtro
                   // guarda el id, no texto de interfaz ni nombres.
@@ -128,6 +126,7 @@ class HistoryPage extends ConsumerWidget {
                 padding: EdgeInsets.only(top: 18.r, bottom: 4.r),
                 child: Text(
                   dates.dayLabel(day, data.today).toUpperCase(),
+                  semanticsLabel: dates.dayLabel(day, data.today),
                   style: TextStyle(
                     fontSize: AppFontSize.caption,
                     letterSpacing: 0.9,

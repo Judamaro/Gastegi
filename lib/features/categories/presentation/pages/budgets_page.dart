@@ -57,7 +57,11 @@ class BudgetsPage extends ConsumerWidget {
                   ),
                 ),
               ),
-              AppIconButton(icon: AppIcons.plusCircle, onTap: openForm),
+              AppIconButton(
+                icon: AppIcons.plusCircle,
+                label: l10n.categoryFormNewTitle,
+                onTap: openForm,
+              ),
             ],
           ),
           Text(

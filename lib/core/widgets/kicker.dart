@@ -24,6 +24,8 @@ class Kicker extends StatelessWidget {
     final scaled = size.sp;
     return Text(
       text.toUpperCase(),
+      // Las mayúsculas son aspecto: hay lectores que las deletrean.
+      semanticsLabel: text,
       style: TextStyle(
         fontSize: scaled,
         letterSpacing: scaled * 0.1,

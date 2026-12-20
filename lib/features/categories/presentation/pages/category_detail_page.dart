@@ -76,6 +76,8 @@ class CategoryDetailPage extends ConsumerWidget {
             children: [
               AppIconButton(
                 icon: AppIcons.caretLeft,
+                label: l10n.commonBack,
+                alignment: Alignment.centerLeft,
                 onTap: () => context.go(RouteNames.home),
               ),
               Expanded(
@@ -164,14 +166,28 @@ class CategoryDetailPage extends ConsumerWidget {
             gap: 8,
             children: [
               Kicker(l10n.categoryByWeek),
-              _WeekBars(
-                bars: [
+              Semantics(
+                container: true,
+                label: [
                   for (final (from, to, value) in ref.watch(
                     categoryWeeksProvider(categoryId),
                   ))
-                    (l10n.categoryWeekLabel(from, to), value),
-                ],
-                color: cat.color,
+                    l10n.chartPoint(
+                      l10n.categoryWeekLabel(from, to),
+                      money.format(value),
+                    ),
+                ].join(', '),
+                child: ExcludeSemantics(
+                  child: _WeekBars(
+                    bars: [
+                      for (final (from, to, value) in ref.watch(
+                        categoryWeeksProvider(categoryId),
+                      ))
+                        (l10n.categoryWeekLabel(from, to), value),
+                    ],
+                    color: cat.color,
+                  ),
+                ),
               ),
             ],
           ),
@@ -183,7 +199,7 @@ class CategoryDetailPage extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: AppFontSize.bodySm,
-                  color: AppColors.neutral600,
+                  color: AppColors.neutral500,
                 ),
               ),
             )

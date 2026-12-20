@@ -59,6 +59,9 @@ class DateLabels {
     _ => _l10n.monthAbbr12,
   };
 
+  /// `12 de agosto`, sin «hoy» ni «ayer».
+  String dayInline(DateTime d) => _l10n.dayAndMonth(d.day, monthInline(d));
+
   /// Cabecera de grupo del historial: `Hoy`, `Ayer` o `12 de agosto`.
   String dayLabel(DateTime d, DateTime today) {
     if (sameDay(d, today)) return _l10n.commonToday;

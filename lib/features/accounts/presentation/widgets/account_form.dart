@@ -43,8 +43,9 @@ class AccountForm extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 5.r,
         children: [
-          FieldLabel(l10n.accountFormName),
+          ExcludeSemantics(child: FieldLabel(l10n.accountFormName)),
           AppInput(
+            label: l10n.accountFormName,
             key: ValueKey('acct-name-$formKey'),
             hint: l10n.accountFormNameHint,
             initialValue: state.name,
@@ -56,8 +57,9 @@ class AccountForm extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 5.r,
         children: [
-          FieldLabel(l10n.accountFormKind),
+          ExcludeSemantics(child: FieldLabel(l10n.accountFormKind)),
           AppInput(
+            label: l10n.accountFormKind,
             key: ValueKey('acct-kind-$formKey'),
             hint: l10n.accountFormKindHint,
             initialValue: state.kind,
@@ -72,7 +74,6 @@ class AccountForm extends ConsumerWidget {
           FieldLabel(l10n.accountFormIcon),
           Wrap(
             spacing: 6.r,
-            runSpacing: 6,
             children: [
               for (final key in AppIcons.accountIconKeys)
                 AppChip(
@@ -89,12 +90,17 @@ class AccountForm extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 5.r,
         children: [
-          FieldLabel(
-            state.isEditing
-                ? l10n.accountFormCurrentBalance
-                : l10n.accountFormInitialBalance,
+          ExcludeSemantics(
+            child: FieldLabel(
+              state.isEditing
+                  ? l10n.accountFormCurrentBalance
+                  : l10n.accountFormInitialBalance,
+            ),
           ),
           MoneyInput(
+            label: state.isEditing
+                ? l10n.accountFormCurrentBalance
+                : l10n.accountFormInitialBalance,
             key: ValueKey('acct-balance-$formKey'),
             hint: l10n.accountFormAmountHint,
             initialValue: state.balance,

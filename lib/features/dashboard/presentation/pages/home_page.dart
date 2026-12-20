@@ -22,6 +22,7 @@ import 'package:gastegi/core/widgets/content_width.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/core/widgets/primary_button.dart';
+import 'package:gastegi/core/widgets/tap_target.dart';
 import 'package:gastegi/features/categories/domain/entities/category.dart';
 import 'package:go_router/go_router.dart';
 
@@ -52,6 +53,7 @@ class HomePage extends ConsumerWidget {
     final monthName = dates.monthInline(state.monthAnchor);
     final prevMonthName = dates.monthInline(state.prevMonthAnchor);
 
+    final (topDay, topAmount) = state.topDay;
     final summary = <Widget>[
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,21 +239,23 @@ class HomePage extends ConsumerWidget {
                     ? math.min(longestName, (fila.maxWidth - fixed) * 0.55)
                     : longestName;
 
-                final donutChart = _CategoryDonut(
-                  diameter: donut,
-                  segments: [
-                    for (final c in state.categories)
-                      if ((catTotals[c.id] ?? 0) > 0) (c, catTotals[c.id]!),
-                  ],
-                  total: total,
-                  centerTitle: money.format(total),
-                  centerSubtitle: l10n.homeThisMonth,
+                // Para un lector de pantalla la leyenda dice lo mismo, y mejor.
+                final donutChart = ExcludeSemantics(
+                  child: _CategoryDonut(
+                    diameter: donut,
+                    segments: [
+                      for (final c in state.categories)
+                        if ((catTotals[c.id] ?? 0) > 0) (c, catTotals[c.id]!),
+                    ],
+                    total: total,
+                    centerTitle: money.format(total),
+                    centerSubtitle: l10n.homeThisMonth,
+                  ),
                 );
                 final legendRows = Column(
-                  spacing: 7.r,
                   children: [
                     for (final c in state.categories)
-                      InkWell(
+                      TapTarget(
                         onTap: () =>
                             context.go(RouteNames.categoryDetailOf(c.id)),
                         child: Row(
@@ -294,7 +298,7 @@ class HomePage extends ConsumerWidget {
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontSize: AppFontSize.label,
-                                  color: AppColors.neutral600,
+                                  color: AppColors.neutral500,
                                 ),
                               ),
                             ),
@@ -323,15 +327,21 @@ class HomePage extends ConsumerWidget {
           gap: 8,
           children: [
             Kicker(l10n.homeDailyTrend),
-            _DailyTrend(
-              series: [
-                // Mismo orden y mismos colores que la leyenda de la dona y
-                // que las barras de los meses.
-                for (final c in state.categories)
-                  if ((catTotals[c.id] ?? 0) > 0)
-                    (state.dailyCatTotals[c.id]!, c.color),
-              ],
-              monthAbbr: monthAbbr,
+            _ChartSummary(
+              label: l10n.homeTrendSummary(
+                dates.dayInline(topDay),
+                money.format(topAmount),
+              ),
+              child: _DailyTrend(
+                series: [
+                  // Mismo orden y mismos colores que la leyenda de la dona y
+                  // que las barras de los meses.
+                  for (final c in state.categories)
+                    if ((catTotals[c.id] ?? 0) > 0)
+                      (state.dailyCatTotals[c.id]!, c.color),
+                ],
+                monthAbbr: monthAbbr,
+              ),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -351,23 +361,29 @@ class HomePage extends ConsumerWidget {
           gap: 8,
           children: [
             Kicker(l10n.homeLastSixMonths),
-            _MonthBars(
-              onTap: (i) => onOpenMonth(state.monthCatTotals[i].$1),
-              bars: [
-                for (final (mes, porCategoria) in state.monthCatTotals)
-                  (
-                    dates.monthAbbr(mes),
-                    // El orden de las categorías es el mismo en los seis
-                    // meses y el mismo que en la leyenda de la dona: es lo
-                    // que deja seguir un color de una barra a la
-                    // siguiente.
-                    [
-                      for (final c in state.categories)
-                        if ((porCategoria[c.id] ?? 0) > 0)
-                          (porCategoria[c.id]!, c.color),
-                    ],
-                  ),
-              ],
+            _ChartSummary(
+              label: [
+                for (final (m, t) in state.monthTotals)
+                  l10n.chartPoint(dates.monthName(m), money.format(t)),
+              ].join(', '),
+              child: _MonthBars(
+                onTap: (i) => onOpenMonth(state.monthCatTotals[i].$1),
+                bars: [
+                  for (final (mes, porCategoria) in state.monthCatTotals)
+                    (
+                      dates.monthAbbr(mes),
+                      // El orden de las categorías es el mismo en los seis
+                      // meses y el mismo que en la leyenda de la dona: es lo
+                      // que deja seguir un color de una barra a la
+                      // siguiente.
+                      [
+                        for (final c in state.categories)
+                          if ((porCategoria[c.id] ?? 0) > 0)
+                            (porCategoria[c.id]!, c.color),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -414,51 +430,64 @@ class _BudgetAlerts extends StatelessWidget {
       children: [
         Kicker(l10n.budgetsTitle),
         for (final row in rows)
-          InkWell(
+          TapTarget(
             onTap: () =>
                 context.go(RouteNames.categoryDetailOf(row.category.id)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: kMinTouchTarget),
-              child: Row(
-                spacing: 8.r,
-                children: [
-                  ColorDot(row.category.color),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          row.category.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: AppFontSize.label),
+            child: Row(
+              spacing: 8.r,
+              children: [
+                ColorDot(row.category.color),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        row.category.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: AppFontSize.label),
+                      ),
+                      Text(
+                        row.over
+                            ? l10n.budgetsOverBy(
+                                money.format(row.spent - row.category.budget),
+                              )
+                            : l10n.budgetsRemaining(
+                                money.format(row.category.budget - row.spent),
+                                (row.ratio * 100).round(),
+                              ),
+                        style: TextStyle(
+                          fontSize: AppFontSize.caption,
+                          color: AppColors.neutral400,
                         ),
-                        Text(
-                          row.over
-                              ? l10n.budgetsOverBy(
-                                  money.format(row.spent - row.category.budget),
-                                )
-                              : l10n.budgetsRemaining(
-                                  money.format(row.category.budget - row.spent),
-                                  (row.ratio * 100).round(),
-                                ),
-                          style: TextStyle(
-                            fontSize: AppFontSize.caption,
-                            color: AppColors.neutral400,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  BudgetAlertBadge(row: row),
-                ],
-              ),
+                ),
+                BudgetAlertBadge(row: row),
+              ],
             ),
           ),
       ],
     );
   }
+}
+
+/// Una gráfica con su resumen en palabras. Lo de dentro se calla: son etiquetas
+/// de eje sueltas, que sin el dibujo no dicen nada.
+class _ChartSummary extends StatelessWidget {
+  const _ChartSummary({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: label,
+    child: ExcludeSemantics(child: child),
+  );
 }
 
 /// Dona de categorías, con el total en el hueco.
@@ -1050,4 +1079,4 @@ class _DailyTrendState extends State<_DailyTrend> {
 /// Una función y no una constante de nivel superior: `AppFontSize` necesita la
 /// pantalla ya medida, y un `final` aquí se evaluaría al importar el archivo.
 TextStyle _axisStyle() =>
-    TextStyle(fontSize: AppFontSize.micro, color: AppColors.neutral600);
+    TextStyle(fontSize: AppFontSize.micro, color: AppColors.neutral500);

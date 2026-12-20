@@ -1068,6 +1068,8 @@ void main() {
     // El blanco cierra la paleta, y el anillo es casi blanco: si se pintara
     // pegado a la muestra, elegirlo no se vería. Tiene que quedar hueco.
     final white = swatches.at(AppColors.categoryPalette.length - 1);
+    await tester.ensureVisible(white);
+    await tester.pumpAndSettle();
     await tester.tap(white);
     await tester.pumpAndSettle();
 

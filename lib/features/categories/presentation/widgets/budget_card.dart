@@ -39,80 +39,84 @@ class BudgetCard extends ConsumerWidget {
     // seguía el consejo de ponerlo a cero en una categoría que no puede borrar.
     final hasBudget = category.budget > 0;
 
-    return InkWell(
-      // Vuelve a abrir la misma categoría, que es inofensivo, y cierra la que
-      // hubiera abierta de otra.
-      onTap: () => form.open(category),
-      // Sin radio cuando va dentro del grupo: el destello lo recorta el
-      // recuadro de fuera, y redondearlo aquí lo dejaría a medias.
-      borderRadius: selected ? null : BorderRadius.circular(AppRadius.md),
-      child: Container(
-        padding: AppSpacing.card,
-        decoration: selected
-            ? null
-            : BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppElevation.smBorder),
+    return Semantics(
+      button: true,
+      expanded: selected,
+      child: InkWell(
+        // Vuelve a abrir la misma categoría, que es inofensivo, y cierra la que
+        // hubiera abierta de otra.
+        onTap: () => form.open(category),
+        // Sin radio cuando va dentro del grupo: el destello lo recorta el
+        // recuadro de fuera, y redondearlo aquí lo dejaría a medias.
+        borderRadius: selected ? null : BorderRadius.circular(AppRadius.md),
+        child: Container(
+          padding: AppSpacing.card,
+          decoration: selected
+              ? null
+              : BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppElevation.smBorder),
+                ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8.r,
+            children: [
+              Row(
+                spacing: 8.r,
+                children: [
+                  ColorDot(category.color),
+                  Expanded(
+                    child: Text(
+                      category.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: AppFontSize.body),
+                    ),
+                  ),
+                  if (row.alert) BudgetAlertBadge(row: row),
+                ],
               ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8.r,
-          children: [
-            Row(
-              spacing: 8.r,
-              children: [
-                ColorDot(category.color),
-                Expanded(
-                  child: Text(
-                    category.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: AppFontSize.body),
+              if (hasBudget) MeterBar(fraction: row.ratio, color: row.barColor),
+              // Las dos cifras en una línea si caben y en dos si no: cortar
+              // cualquiera de ellas es esconder lo que se viene a mirar.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12.r,
+                runSpacing: 2.r,
+                children: [
+                  Text(
+                    !hasBudget
+                        ? l10n.budgetsNoBudget
+                        : row.over
+                        ? l10n.budgetsOverBy(
+                            money.format(row.spent - category.budget),
+                          )
+                        : l10n.budgetsRemaining(
+                            money.format(category.budget - row.spent),
+                            (row.ratio * 100).round(),
+                          ),
+                    style: TextStyle(
+                      fontSize: AppFontSize.caption,
+                      color: row.alertColor ?? AppColors.neutral500,
+                    ),
                   ),
-                ),
-                if (row.alert) BudgetAlertBadge(row: row),
-              ],
-            ),
-            if (hasBudget) MeterBar(fraction: row.ratio, color: row.barColor),
-            // Las dos cifras en una línea si caben y en dos si no: cortar
-            // cualquiera de ellas es esconder lo que se viene a mirar.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 12.r,
-              runSpacing: 2.r,
-              children: [
-                Text(
-                  !hasBudget
-                      ? l10n.budgetsNoBudget
-                      : row.over
-                      ? l10n.budgetsOverBy(
-                          money.format(row.spent - category.budget),
-                        )
-                      : l10n.budgetsRemaining(
-                          money.format(category.budget - row.spent),
-                          (row.ratio * 100).round(),
-                        ),
-                  style: TextStyle(
-                    fontSize: AppFontSize.caption,
-                    color: row.alertColor ?? AppColors.neutral500,
+                  Text(
+                    hasBudget
+                        ? l10n.budgetsSpentOfBudget(
+                            money.format(row.spent),
+                            money.format(category.budget),
+                          )
+                        : money.format(row.spent),
+                    style: TextStyle(
+                      fontSize: AppFontSize.caption,
+                      color: AppColors.neutral400,
+                    ),
                   ),
-                ),
-                Text(
-                  hasBudget
-                      ? l10n.budgetsSpentOfBudget(
-                          money.format(row.spent),
-                          money.format(category.budget),
-                        )
-                      : money.format(row.spent),
-                  style: TextStyle(
-                    fontSize: AppFontSize.caption,
-                    color: AppColors.neutral400,
-                  ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

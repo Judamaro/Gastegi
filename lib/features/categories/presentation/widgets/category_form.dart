@@ -15,6 +15,7 @@ import 'package:gastegi/core/widgets/form_actions.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/money_input.dart';
 import 'package:gastegi/core/widgets/reveal_on_mount.dart';
+import 'package:gastegi/core/widgets/tap_target.dart';
 import 'package:gastegi/features/categories/presentation/category_failure_message.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
 import 'package:gastegi/l10n/generated/app_localizations.dart';
@@ -47,8 +48,9 @@ class CategoryForm extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 5.r,
         children: [
-          FieldLabel(l10n.categoryFormName),
+          ExcludeSemantics(child: FieldLabel(l10n.categoryFormName)),
           AppInput(
+            label: l10n.categoryFormName,
             key: ValueKey('cat-name-$formKey'),
             hint: l10n.categoryFormNameHint,
             initialValue: state.name,
@@ -63,7 +65,6 @@ class CategoryForm extends ConsumerWidget {
           FieldLabel(l10n.categoryFormIcon),
           Wrap(
             spacing: 6.r,
-            runSpacing: 6,
             children: [
               for (final key in AppIcons.categoryIconKeys)
                 AppChip(
@@ -82,12 +83,15 @@ class CategoryForm extends ConsumerWidget {
         children: [
           FieldLabel(l10n.categoryFormColor),
           Wrap(
-            spacing: 6.r,
-            runSpacing: 6.r,
             children: [
-              for (final color in AppColors.categoryPalette)
+              for (final (i, color) in AppColors.categoryPalette.indexed)
                 _ColorOption(
                   color: color,
+                  label: l10n.categoryColorOption(
+                    _colorName(l10n, color),
+                    i + 1,
+                    AppColors.categoryPalette.length,
+                  ),
                   // El ARGB y no el `Color`: es lo que guarda la entidad, y
                   // comparar objetos de color aquí sería comparar de más.
                   active: state.colorValue == color.toARGB32(),
@@ -101,10 +105,11 @@ class CategoryForm extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 5.r,
         children: [
-          FieldLabel(l10n.categoryFormBudget),
+          ExcludeSemantics(child: FieldLabel(l10n.categoryFormBudget)),
           // Sin `allowNegative`: el esquema tiene un CHECK (budget >= 0), y
           // un presupuesto en negativo no significa nada.
           MoneyInput(
+            label: l10n.categoryFormBudget,
             key: ValueKey('cat-budget-$formKey'),
             hint: l10n.accountFormAmountHint,
             initialValue: state.budget,
@@ -155,19 +160,24 @@ class CategoryForm extends ConsumerWidget {
 class _ColorOption extends StatelessWidget {
   const _ColorOption({
     required this.color,
+    required this.label,
     required this.active,
     required this.onTap,
   });
 
   final Color color;
+  final String label;
   final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return TapTarget(
       onTap: onTap,
-      customBorder: const CircleBorder(),
+      label: label,
+      selected: active,
+      alignment: Alignment.centerLeft,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
       child: Container(
         // El anillo no toca la muestra: entre los dos queda un hueco del color
         // de la tarjeta. Pegado se pierde sobre los tonos claros —la paleta
@@ -197,6 +207,23 @@ class _ColorOption extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Nombre del tono, para quien no ve la muestra. La paleta es una rueda, así que
+/// sale del ángulo y no de una lista que habría que mantener a la par.
+String _colorName(AppLocalizations l10n, Color color) {
+  final hsl = HSLColor.fromColor(color);
+  if (hsl.saturation < 0.1 || hsl.lightness > 0.95) return l10n.colorWhite;
+  return switch (hsl.hue) {
+    < 12 || >= 345 => l10n.colorRed,
+    < 42 => l10n.colorOrange,
+    < 66 => l10n.colorYellow,
+    < 160 => l10n.colorGreen,
+    < 195 => l10n.colorTurquoise,
+    < 252 => l10n.colorBlue,
+    < 290 => l10n.colorPurple,
+    _ => l10n.colorPink,
+  };
 }
 
 /// Nombre visible de un icono de categoría.

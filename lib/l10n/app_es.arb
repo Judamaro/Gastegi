@@ -12,6 +12,8 @@
   "commonCancel": "Cancelar",
   "commonSave": "Guardar",
   "commonDelete": "Eliminar",
+  "commonClose": "Cerrar",
+  "commonBack": "Volver",
   "commonEdit": "Editar",
   "commonUndo": "Deshacer",
   "commonArchive": "Archivar",
@@ -61,6 +63,11 @@
       "amount": { "type": "String" }
     }
   },
+  "chartPoint": "{label}: {amount}",
+  "@chartPoint": {
+    "description": "Una barra leída en voz alta: Julio: 1.342,50 €.",
+    "placeholders": { "label": { "type": "String" }, "amount": { "type": "String" } }
+  },
   "chartCategoryShare": "{category} · {percent}%",
   "@chartCategoryShare": {
     "description": "Pie del centro de la dona mientras se toca un sector: sustituye a «este mes» y dice de qué categoría es el importe y cuánto pesa.",
@@ -81,6 +88,11 @@
   "homeRegisterFirst": "Registrar el primero",
   "homeByCategory": "Por categoría",
   "homeDailyTrend": "Tendencia diaria",
+  "homeTrendSummary": "El día de más gasto fue el {date}: {amount}",
+  "@homeTrendSummary": {
+    "description": "La tendencia diaria, para lectores de pantalla.",
+    "placeholders": { "date": { "type": "String" }, "amount": { "type": "String" } }
+  },
   "homeLastSixMonths": "Últimos 6 meses",
   "homePrevPeriod": "{day, plural, =1{El 1 de {month}} other{Del 1 al {day} de {month}}}: {amount}",
   "@homePrevPeriod": {
@@ -243,6 +255,20 @@
   "categoryFormNameHint": "Viajes",
   "categoryFormIcon": "Icono",
   "categoryFormColor": "Color",
+  "categoryColorOption": "{color}, {number} de {total}",
+  "@categoryColorOption": {
+    "description": "Nombre de una muestra de color para lectores de pantalla: Verde, 11 de 31.",
+    "placeholders": { "color": { "type": "String" }, "number": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "colorRed": "Rojo",
+  "colorOrange": "Naranja",
+  "colorYellow": "Amarillo",
+  "colorGreen": "Verde",
+  "colorTurquoise": "Turquesa",
+  "colorBlue": "Azul",
+  "colorPurple": "Violeta",
+  "colorPink": "Rosa",
+  "colorWhite": "Blanco",
   "categoryFormBudget": "Presupuesto mensual",
   "categoryFormEmptyName": "Ponle un nombre a la categoría",
   "categoryFormDuplicateName": "Ya tienes una categoría con ese nombre",
