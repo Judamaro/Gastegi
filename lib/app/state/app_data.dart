@@ -22,6 +22,7 @@ class AppData {
   AppData({
     required this.categories,
     required this.accounts,
+    required this.archivedAccounts,
     required this.window,
     required this.monthlySums,
     required this.expenseCount,
@@ -33,6 +34,7 @@ class AppData {
   AppData.empty(DateTime now)
     : categories = const [],
       accounts = const [],
+      archivedAccounts = const [],
       window = const [],
       monthlySums = const {},
       expenseCount = 0,
@@ -47,7 +49,11 @@ class AppData {
   static const int windowPadDays = 14;
 
   final List<Category> categories;
+
+  /// Las cuentas en uso. Las archivadas van aparte, en [archivedAccounts]: no
+  /// suman en [patrimonio] ni se pueden elegir en ningún formulario.
   final List<Account> accounts;
+  final List<Account> archivedAccounts;
 
   /// Gastos del mes en curso más [windowPadDays] días previos. El historial
   /// necesita la ventana entera: sus rangos por días alcanzan el mes anterior

@@ -164,6 +164,15 @@ class AccountFormNotifier extends Notifier<AccountFormState> {
       cancelDelete();
     }
   }
+
+  /// Devuelve a la lista una cuenta archivada. `false` si el cerrojo estaba
+  /// echado: la cuenta sigue archivada, a la vista, y se puede repetir.
+  Future<bool> restore(String id) {
+    final repo = ref.read(accountRepositoryProvider);
+    return ref
+        .read(appDataProvider.notifier)
+        .write(() => repo.setArchived(id, false));
+  }
 }
 
 final accountFormProvider =

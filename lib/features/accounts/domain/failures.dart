@@ -17,3 +17,9 @@ final class EmptyAccountName extends AccountFailure {
 final class DuplicateAccountName extends AccountFailure {
   const DuplicateAccountName();
 }
+
+/// El nombre es el de una cuenta archivada, que no se ve en la lista: decir
+/// solo que ya existe mandaría a buscar algo que no está.
+final class ArchivedAccountName extends AccountFailure {
+  const ArchivedAccountName();
+}

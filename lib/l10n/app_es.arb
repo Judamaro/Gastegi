@@ -151,6 +151,17 @@
   "accountsEmptyBody": "Crea una cuenta para poder registrar gastos y ver tu saldo.",
   "accountsCreate": "Crear cuenta",
   "accountsTransfer": "Transferir entre cuentas",
+  "accountsArchived": "Archivadas ({count})",
+  "@accountsArchived": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "accountsArchivedNote": "No cuentan en el saldo total.",
+  "accountsRestore": "Restaurar",
+  "accountsRestoreNamed": "Restaurar {name}",
+  "@accountsRestoreNamed": {
+    "description": "Nombre del botón para lectores de pantalla.",
+    "placeholders": { "name": { "type": "String" } }
+  },
 
   "accountFormEditTitle": "Editar cuenta",
   "accountFormNewTitle": "Nueva cuenta",
@@ -164,6 +175,7 @@
   "accountFormAmountHint": "0",
   "accountFormEmptyName": "Ponle un nombre a la cuenta",
   "accountFormDuplicateName": "Ya tienes una cuenta con ese nombre",
+  "accountFormArchivedName": "Ya tienes una cuenta archivada con ese nombre. Puedes restaurarla al final de esta pantalla.",
 
   "accountIconMoney": "Efectivo",
   "accountIconCreditCard": "Tarjeta",
@@ -175,7 +187,7 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "deleteAccountConfirm": "¿Seguro que quieres eliminar esta cuenta?",
-  "deleteAccountWithExpenses": "{count, plural, one{Esta cuenta tiene {count} gasto.} other{Esta cuenta tiene {count} gastos.}} Si la eliminas, los gastos se conservan; si prefieres ocultarla sin perderla de vista, archívala.",
+  "deleteAccountWithExpenses": "{count, plural, one{Esta cuenta tiene {count} gasto.} other{Esta cuenta tiene {count} gastos.}} Si la eliminas, los gastos se conservan; si prefieres ocultarla, archívala: podrás restaurarla al final de esta pantalla.",
   "@deleteAccountWithExpenses": {
     "placeholders": { "count": { "type": "int" } }
   },

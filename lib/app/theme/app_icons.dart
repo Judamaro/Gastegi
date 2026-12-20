@@ -34,6 +34,8 @@ abstract final class AppIcons {
 
   // Varios
   static const caretLeft = IconData(0xe138, fontFamily: _family);
+  static const caretDown = IconData(0xe136, fontFamily: _family);
+  static const caretUp = IconData(0xe13c, fontFamily: _family);
   static const x = IconData(0xe4f6, fontFamily: _family);
   static const warning = IconData(0xe4e0, fontFamily: _family);
   static const arrowsLeftRight = IconData(0xe0a0, fontFamily: _family);

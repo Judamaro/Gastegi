@@ -104,10 +104,42 @@ void main() {
     await form.archivePending();
 
     expect(container.read(appDataProvider).accounts, isEmpty);
+    expect(container.read(appDataProvider).patrimonio, 0);
     expect(container.read(accountFormProvider).pendingDeleteId, isNull);
     expect(
       await AccountRepositoryImpl(db).all(includeArchived: true),
       hasLength(1),
+    );
+  });
+
+  test('restaurar la devuelve a la lista con su saldo', () async {
+    final id = await newAccount('Débito', balance: 100);
+    await AccountRepositoryImpl(db).setArchived(id, true);
+    final container = await buildLoadedContainer(db);
+    expect(container.read(appDataProvider).archivedAccounts.single.id, id);
+
+    final form = container.read(accountFormProvider.notifier);
+    expect(await form.restore(id), isTrue);
+
+    final data = container.read(appDataProvider);
+    expect(data.archivedAccounts, isEmpty);
+    expect(data.accounts.single.id, id);
+    expect(data.patrimonio, 100);
+  });
+
+  test('repetir el nombre de una archivada lo dice', () async {
+    final id = await newAccount('Visa');
+    await AccountRepositoryImpl(db).setArchived(id, true);
+    final container = await buildLoadedContainer(db);
+    final form = container.read(accountFormProvider.notifier);
+
+    form.open();
+    form.setName('visa');
+    await form.submit();
+
+    expect(
+      container.read(accountFormProvider).failure,
+      isA<ArchivedAccountName>(),
     );
   });
 }

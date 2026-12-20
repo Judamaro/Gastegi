@@ -19,6 +19,7 @@ import 'package:gastegi/features/accounts/presentation/providers/account_form_no
 import 'package:gastegi/features/accounts/presentation/providers/transfer_form_notifier.dart';
 import 'package:gastegi/features/accounts/presentation/widgets/account_card.dart';
 import 'package:gastegi/features/accounts/presentation/widgets/account_form.dart';
+import 'package:gastegi/features/accounts/presentation/widgets/archived_accounts.dart';
 import 'package:gastegi/features/accounts/presentation/widgets/delete_account_confirm.dart';
 import 'package:gastegi/features/accounts/presentation/widgets/transfer_form.dart';
 import 'package:go_router/go_router.dart';
@@ -120,6 +121,8 @@ class AccountsPage extends ConsumerWidget {
               onTap: ref.read(transferFormProvider.notifier).open,
             ),
           if (transferOpen && data.canTransfer) const TransferForm(),
+          if (data.archivedAccounts.isNotEmpty)
+            ArchivedAccounts(accounts: data.archivedAccounts),
         ],
       ),
     );

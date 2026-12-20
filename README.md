@@ -58,7 +58,8 @@ All three charts use the same colour for each category, so they can be read toge
 - See the balance of each account and your total balance. Balances update as you record expenses.
 - Transfer money between two accounts.
 - Delete an account at any time: its expenses are kept. If it has expenses, you can archive it
-  instead, which hides it from the app.
+  instead: it leaves your total balance and your lists, and you can restore it at the end of the
+  Accounts tab.
 
 #### Budgets
 
@@ -92,7 +93,6 @@ All three charts use the same colour for each category, so they can be read toge
 - History covers the current month and the 14 days before it. Older months only appear as totals in
   the Home bar chart, up to 6 months back.
 - Transfers update balances, but there is no screen that lists them.
-- An archived account cannot be restored from the app.
 - There is no backup, export or sync between devices, so your data stays on that one device.
 
 ### Installing

@@ -10,4 +10,5 @@ String accountFailureMessage(AppLocalizations l10n, AccountFailure failure) =>
     switch (failure) {
       EmptyAccountName() => l10n.accountFormEmptyName,
       DuplicateAccountName() => l10n.accountFormDuplicateName,
+      ArchivedAccountName() => l10n.accountFormArchivedName,
     };

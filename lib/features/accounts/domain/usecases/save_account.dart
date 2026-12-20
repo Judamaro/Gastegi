@@ -22,7 +22,13 @@ class SaveAccount {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) return const EmptyAccountName();
     if (await _repository.nameExists(trimmedName, exceptId: id)) {
-      return const DuplicateAccountName();
+      final accounts = await _repository.all(includeArchived: true);
+      final wanted = trimmedName.toLowerCase();
+      return accounts.any(
+            (a) => a.archived && a.id != id && a.name.toLowerCase() == wanted,
+          )
+          ? const ArchivedAccountName()
+          : const DuplicateAccountName();
     }
 
     if (id == null) {
