@@ -108,7 +108,13 @@
   "historyRangeLast15": "Últimos 15 días",
   "historyRangeLast7": "Últimos 7 días",
   "historyEmptyEver": "Todavía no hay gastos registrados",
-  "historyEmptyForFilters": "Sin resultados para esta búsqueda",
+  "historyEmptyForFilters": "Ningún gasto coincide con estos filtros.",
+  "historyClearFilters": "Quitar filtros",
+  "historySavedOutOfRange": "Gasto guardado el {date}. Aquí solo se ven el mes en curso y los 14 días anteriores.",
+  "@historySavedOutOfRange": {
+    "description": "Aviso tras guardar un gasto con una fecha que el historial no alcanza a enseñar.",
+    "placeholders": { "date": { "type": "String" } }
+  },
   "historyExpenseSubtitle": "{category} · {account}",
   "@historyExpenseSubtitle": {
     "placeholders": {
@@ -125,6 +131,9 @@
   "addExpenseOtherDate": "Otra fecha…",
   "addExpenseDescriptionHint": "Descripción (opcional)",
   "addExpenseSave": "Guardar gasto",
+  "addExpenseMissingAmount": "Escribe un importe",
+  "addExpenseMissingCategory": "Elige una categoría",
+  "addExpenseMissingAccount": "Elige una cuenta",
 
   "accountsTitle": "Cuentas",
   "accountsTotalBalance": "Saldo total",
@@ -194,6 +203,7 @@
       "percent": { "type": "int" }
     }
   },
+  "budgetsNoBudget": "Sin presupuesto",
   "budgetsAlertOver": "Excedido",
   "budgetsAlertNear": "Alerta",
   "budgetsCreate": "Crear categoría",

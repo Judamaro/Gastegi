@@ -3,6 +3,12 @@ abstract final class RouteNames {
   static const String home = '/home';
   static const String history = '/history';
   static const String accounts = '/accounts';
+
+  /// Marca de que a [accounts] se ha llegado desde «Nuevo gasto» por no tener
+  /// ninguna cuenta: al crear la primera se vuelve al gasto a medias.
+  static const String returnToExpense = 'expense';
+  static const String accountsForExpense = '$accounts?$returnToExpense=1';
+
   static const String budgets = '/budgets';
 
   /// Nuevo gasto. Vive fuera del shell: es la única pantalla que oculta la

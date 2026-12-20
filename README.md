@@ -119,7 +119,7 @@ and go_router for navigation. It targets Android, iOS, Linux, Windows and macOS.
 | Charts          | `fl_chart`                                                               |
 | Responsive size | `flutter_screenutil_plus`                                                |
 | Localization    | `flutter_localizations`, `intl`, generated from `.arb` files             |
-| Typography      | `google_fonts`, Phosphor icon fonts bundled in `assets/fonts/`           |
+| Typography      | Inter and Phosphor icon fonts, bundled in `assets/fonts/`                |
 
 ### Architecture
 

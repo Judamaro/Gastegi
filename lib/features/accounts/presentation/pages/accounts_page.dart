@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+import 'package:gastegi/app/router/route_names.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
@@ -18,10 +21,14 @@ import 'package:gastegi/features/accounts/presentation/widgets/account_card.dart
 import 'package:gastegi/features/accounts/presentation/widgets/account_form.dart';
 import 'package:gastegi/features/accounts/presentation/widgets/delete_account_confirm.dart';
 import 'package:gastegi/features/accounts/presentation/widgets/transfer_form.dart';
+import 'package:go_router/go_router.dart';
 
 /// Cuentas: saldo total, alta y edición de cuentas, y transferencias.
 class AccountsPage extends ConsumerWidget {
-  const AccountsPage({super.key});
+  const AccountsPage({super.key, this.returnToExpense = false});
+
+  /// Se ha llegado aquí desde «Nuevo gasto», que necesitaba una cuenta.
+  final bool returnToExpense;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,6 +36,14 @@ class AccountsPage extends ConsumerWidget {
     final data = ref.watch(appDataProvider);
     final form = ref.watch(accountFormProvider);
     final transferOpen = ref.watch(transferFormProvider.select((s) => s.open));
+    // Solo con la primera cuenta: la marca se queda en la ruta de la pestaña, y
+    // sin esta condición crear otra más adelante abriría un gasto sin venir a
+    // cuento.
+    ref.listen(appDataProvider.select((d) => d.accounts.length), (prev, next) {
+      if (returnToExpense && prev == 0 && next > 0) {
+        unawaited(context.push(RouteNames.addExpense));
+      }
+    });
     final openForm = ref.read(accountFormProvider.notifier).open;
     final l10n = context.l10n;
 

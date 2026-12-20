@@ -9,8 +9,10 @@ import 'package:gastegi/app/theme/entity_visuals.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/screen.dart';
 import 'package:gastegi/core/widgets/amount_tile.dart';
+import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_chip.dart';
 import 'package:gastegi/core/widgets/app_input.dart';
+import 'package:gastegi/core/widgets/secondary_button.dart';
 import 'package:gastegi/features/categories/domain/entities/category.dart';
 import 'package:gastegi/features/expenses/domain/entities/expense.dart';
 import 'package:gastegi/features/expenses/presentation/models/history_item.dart';
@@ -43,7 +45,12 @@ class HistoryPage extends ConsumerWidget {
       HistoryRange.last7 => l10n.historyRangeLast7,
     };
 
+    final savedOutOfRange = filter.savedOutOfRange;
+
     return CustomScrollView(
+      // Al quitar los filtros de golpe se rehace: vacía el buscador y vuelve
+      // arriba, que es donde sale el gasto recién guardado.
+      key: ValueKey(filter.resets),
       slivers: [
         SliverPadding(
           padding: EdgeInsets.fromLTRB(page.left, page.top, page.right, 0),
@@ -58,6 +65,22 @@ class HistoryPage extends ConsumerWidget {
                 ),
               ),
               SizedBox(height: 12.r),
+              if (savedOutOfRange != null) ...[
+                AppCard(
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.historySavedOutOfRange(
+                          dates.fullDate(savedOutOfRange),
+                        ),
+                        style: TextStyle(fontSize: AppFontSize.bodySm),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12.r),
+              ],
               AppInput(
                 hint: l10n.historySearchHint,
                 onChanged: filters.setSearch,
@@ -127,17 +150,32 @@ class HistoryPage extends ConsumerWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(page.left, 36.r, page.right, 24.r),
-              child: Text(
-                // Distinguir "no hay nada" de "los filtros no encuentran nada":
-                // en una app recién instalada el segundo mensaje despista.
-                data.hasNoExpensesAtAll
-                    ? l10n.historyEmptyEver
-                    : l10n.historyEmptyForFilters,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: AppFontSize.bodySm,
-                  color: AppColors.neutral600,
-                ),
+              child: Column(
+                spacing: 12.r,
+                children: [
+                  Text(
+                    // Tres vacíos distintos: la app recién instalada, los
+                    // filtros que no encuentran nada y un mes que empieza sin
+                    // gastos. Culpar a los filtros en los otros dos despista.
+                    data.hasNoExpensesAtAll
+                        ? l10n.historyEmptyEver
+                        : filter.isActive
+                        ? l10n.historyEmptyForFilters
+                        : l10n.homeNoExpensesInMonth(
+                            dates.monthName(data.monthAnchor).toLowerCase(),
+                          ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: AppFontSize.bodySm,
+                      color: AppColors.neutral500,
+                    ),
+                  ),
+                  if (filter.isActive && !data.hasNoExpensesAtAll)
+                    SecondaryButton(
+                      label: l10n.historyClearFilters,
+                      onTap: filters.clear,
+                    ),
+                ],
               ),
             ),
           ),

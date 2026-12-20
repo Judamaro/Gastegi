@@ -35,6 +35,25 @@ class AmountField extends ConsumerStatefulWidget {
 class _AmountFieldState extends ConsumerState<AmountField> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
+  bool _seeded = false;
+
+  /// Enseña lo que el borrador ya traía.
+  ///
+  /// El estado sobrevive a cerrar la pantalla y este controlador no: sin
+  /// sembrarlo, al volver se veía un cero con el importe anterior guardado por
+  /// debajo, y «Guardar» registraba una cifra que no estaba en pantalla. Aquí y
+  /// no en `initState` porque escribir el importe necesita el idioma.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_seeded) return;
+    _seeded = true;
+    final text = context.money.typedNumber(ref.read(addExpenseProvider).amount);
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
 
   @override
   void dispose() {

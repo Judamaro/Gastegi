@@ -35,6 +35,10 @@ class BudgetCard extends ConsumerWidget {
     final l10n = context.l10n;
     final money = context.money;
     final category = row.category;
+    // Cero es «sin presupuesto», no un presupuesto de cero euros: medir contra
+    // él daba «Quedan −208,90 € · 0% usado», justo lo que se encontraba quien
+    // seguía el consejo de ponerlo a cero en una categoría que no puede borrar.
+    final hasBudget = category.budget > 0;
 
     return InkWell(
       // Vuelve a abrir la misma categoría, que es inofensivo, y cierra la que
@@ -103,10 +107,12 @@ class BudgetCard extends ConsumerWidget {
                 // puesta, y comparte fila con el chip de aviso.
                 Flexible(
                   child: Text(
-                    l10n.budgetsSpentOfBudget(
-                      money.format(row.spent),
-                      money.format(category.budget),
-                    ),
+                    hasBudget
+                        ? l10n.budgetsSpentOfBudget(
+                            money.format(row.spent),
+                            money.format(category.budget),
+                          )
+                        : money.format(row.spent),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -117,7 +123,7 @@ class BudgetCard extends ConsumerWidget {
                 ),
               ],
             ),
-            MeterBar(fraction: row.ratio, color: row.barColor),
+            if (hasBudget) MeterBar(fraction: row.ratio, color: row.barColor),
             // El botón de borrar va en la línea de abajo y no arriba: esa fila
             // ya reparte el nombre, el aviso y el importe, y en apaisado con el
             // texto del sistema crecido no le cabe nada más.
@@ -126,7 +132,9 @@ class BudgetCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    row.over
+                    !hasBudget
+                        ? l10n.budgetsNoBudget
+                        : row.over
                         ? l10n.budgetsOverBy(
                             money.format(row.spent - category.budget),
                           )

@@ -61,6 +61,29 @@ void main() {
     expect(container.read(filteredExpensesProvider), hasLength(2));
   });
 
+  test('showSaved elige un rango que enseñe el gasto, o avisa', () async {
+    final container = await buildLoadedContainer(db, now: DateTime(2026, 8, 3));
+    final filters = container.read(historyFilterProvider.notifier);
+    HistoryFilter filter() => container.read(historyFilterProvider);
+
+    filters.setSearch('xyz');
+    filters.showSaved(DateTime(2026, 8, 2));
+    expect(filter().search, isEmpty);
+    expect(filter().range, HistoryRange.month);
+    expect(filter().savedOutOfRange, isNull);
+
+    // Del mes pasado pero a menos de quince días: hay un rango que lo alcanza.
+    filters.showSaved(DateTime(2026, 7, 25));
+    expect(filter().range, HistoryRange.last15);
+    expect(filter().savedOutOfRange, isNull);
+
+    // Fuera de todos: se dice, y el aviso se va al tocar un filtro.
+    filters.showSaved(DateTime(2026, 3));
+    expect(filter().savedOutOfRange, DateTime(2026, 3));
+    filters.setRange(HistoryRange.last7);
+    expect(filter().savedOutOfRange, isNull);
+  });
+
   test('el filtro de categoría nulo significa todas', () async {
     final ocio = (await CategoryRepositoryImpl(
       db,

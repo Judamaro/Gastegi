@@ -13,6 +13,8 @@ import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/core/utils/formatters.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
+import 'package:gastegi/core/widgets/app_input.dart';
+import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/features/accounts/data/repositories/account_repository_impl.dart';
 import 'package:gastegi/features/categories/presentation/pages/budgets_page.dart';
 import 'package:gastegi/features/categories/presentation/pages/category_detail_page.dart';
@@ -21,8 +23,8 @@ import 'package:gastegi/features/categories/presentation/widgets/category_form.d
 import 'package:gastegi/features/categories/presentation/widgets/delete_category_confirm.dart';
 import 'package:gastegi/features/dashboard/presentation/pages/home_page.dart';
 import 'package:gastegi/features/expenses/data/repositories/expense_repository_impl.dart';
+import 'package:gastegi/features/expenses/presentation/providers/add_expense_notifier.dart';
 import 'package:gastegi/features/expenses/presentation/widgets/amount_field.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'helpers/test_db.dart';
@@ -30,9 +32,6 @@ import 'helpers/test_db.dart';
 void main() {
   setUpAll(() async {
     await initTestLocale();
-    // Sin esto, google_fonts intenta descargar la tipografía por red en cada
-    // test: peticiones que nunca resuelven y `pumpAndSettle` que no termina.
-    GoogleFonts.config.allowRuntimeFetching = false;
   });
 
   late Database db;
@@ -633,6 +632,180 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('50'), findsNothing);
     expect(find.text('0'), findsOneWidget, reason: 'el cero de la pista');
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('cerrar y reabrir «Nuevo gasto» enseña el borrador', (
+    tester,
+  ) async {
+    // El estado sobrevive a la pantalla: si los campos no lo enseñan, se
+    // guarda un importe que no se ve.
+    final container = await pumpApp(tester);
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(amountFieldKey), '1250');
+    await tester.enterText(find.byType(AppInput), 'Taxi');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(AppIcons.x));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(addExpenseProvider).amount, '1250');
+    expect(find.text('1.250'), findsOneWidget);
+    expect(find.text('Taxi'), findsOneWidget);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('guardar a medias dice qué falta y no guarda', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Escribe un importe'), findsNothing);
+
+    await tester.tap(find.text('Guardar gasto'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Escribe un importe'), findsOneWidget);
+    expect(find.textContaining('Elige una categoría'), findsOneWidget);
+
+    // Cada línea se retira al cumplirla.
+    await tester.enterText(find.byKey(amountFieldKey), '5');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Escribe un importe'), findsNothing);
+    expect(find.textContaining('Elige una categoría'), findsOneWidget);
+    expect(await ExpenseRepositoryImpl(db).count(), 0);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('el gasto recién guardado se ve aunque hubiera filtros', (
+    tester,
+  ) async {
+    await AccountRepositoryImpl(
+      db,
+    ).create(name: 'Efectivo', kind: '', iconKey: 'money', initialBalance: 200);
+    await pumpApp(tester);
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(AppInput), 'xyz');
+    await tester.tap(find.text('Hogar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(amountFieldKey), '7');
+    await tester.enterText(find.byType(AppInput), 'Helado');
+    // La única cuenta ya viene elegida: solo se toca la categoría.
+    await tester.tap(find.text('Comida'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar gasto'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Helado'), findsOneWidget);
+    expect(find.text('xyz'), findsNothing, reason: 'el buscador se vacía');
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('sin resultados se pueden quitar los filtros', (tester) async {
+    await ExpenseRepositoryImpl(db).create(
+      date: testNow,
+      description: 'Pan',
+      categoryId:
+          (await db.query('categories', limit: 1)).single['id']! as String,
+      accountId: null,
+      amount: 2,
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(AppInput), 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('Pan'), findsNothing);
+
+    await tester.tap(find.text('Quitar filtros'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pan'), findsOneWidget);
+    expect(find.text('xyz'), findsNothing);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('crear la cuenta que faltaba devuelve al gasto a medias', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester);
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(amountFieldKey), '50');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Crear cuenta'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Crear cuenta'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(AppInput).first, 'Efectivo');
+    await tester.ensureVisible(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nuevo gasto'), findsOneWidget);
+    expect(find.text('50'), findsOneWidget);
+    expect(
+      container.read(addExpenseProvider).accountId,
+      container.read(appDataProvider).accounts.single.id,
+    );
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('una categoría sin presupuesto no habla de lo que queda', (
+    tester,
+  ) async {
+    final id = (await db.query('categories', limit: 1)).single['id']! as String;
+    await db.update(
+      'categories',
+      {'budget': 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    await ExpenseRepositoryImpl(db).create(
+      date: testNow,
+      description: 'Pan',
+      categoryId: id,
+      accountId: null,
+      amount: 20,
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Presupuesto'));
+    await tester.pumpAndSettle();
+    final card = find.byType(BudgetCard).first;
+    expect(
+      find.descendant(of: card, matching: find.text('Sin presupuesto')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('Quedan')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(MeterBar)),
+      findsNothing,
+    );
+
+    appRouter.go(RouteNames.categoryDetailOf(id));
+    await tester.pumpAndSettle();
+    expect(find.text('Sin presupuesto'), findsOneWidget);
 
     appRouter.go(RouteNames.home);
     await tester.pumpAndSettle();

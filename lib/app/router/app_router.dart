@@ -57,7 +57,11 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: RouteNames.accounts,
-              builder: (context, state) => const AccountsPage(),
+              builder: (context, state) => AccountsPage(
+                returnToExpense: state.uri.queryParameters.containsKey(
+                  RouteNames.returnToExpense,
+                ),
+              ),
             ),
           ],
         ),

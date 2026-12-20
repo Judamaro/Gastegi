@@ -123,15 +123,17 @@ class CategoryDetailPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 4.r,
                 children: [
-                  MeterBar(
-                    fraction: cat.budget > 0 ? catTotal / cat.budget : 0,
-                    color: cat.color,
-                  ),
+                  // Sin presupuesto no hay nada que medir: la barra vacía se
+                  // leería como «no has gastado».
+                  if (cat.budget > 0)
+                    MeterBar(fraction: catTotal / cat.budget, color: cat.color),
                   Text(
-                    l10n.categoryBudgetLine(
-                      money.format(catTotal),
-                      money.format(cat.budget),
-                    ),
+                    cat.budget > 0
+                        ? l10n.categoryBudgetLine(
+                            money.format(catTotal),
+                            money.format(cat.budget),
+                          )
+                        : l10n.budgetsNoBudget,
                     style: TextStyle(
                       fontSize: AppFontSize.caption,
                       color: AppColors.neutral500,

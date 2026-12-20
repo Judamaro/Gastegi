@@ -18,6 +18,7 @@ import 'package:gastegi/core/widgets/field_label.dart';
 import 'package:gastegi/core/widgets/primary_button.dart';
 import 'package:gastegi/core/widgets/secondary_button.dart';
 import 'package:gastegi/features/expenses/presentation/providers/add_expense_notifier.dart';
+import 'package:gastegi/features/expenses/presentation/providers/history_notifier.dart';
 import 'package:gastegi/features/expenses/presentation/widgets/amount_field.dart';
 import 'package:go_router/go_router.dart';
 
@@ -182,7 +183,7 @@ class _Fields extends ConsumerWidget {
                   ),
                   SecondaryButton(
                     label: l10n.accountsCreate,
-                    onTap: () => context.go(RouteNames.accounts),
+                    onTap: () => context.go(RouteNames.accountsForExpense),
                   ),
                 ],
               )
@@ -242,6 +243,8 @@ class _Fields extends ConsumerWidget {
         ),
         AppInput(
           hint: l10n.addExpenseDescriptionHint,
+          // Solo se lee al montar el campo: enseña el borrador al volver.
+          initialValue: ref.read(addExpenseProvider).description,
           onChanged: form.setDescription,
         ),
       ],
@@ -250,23 +253,69 @@ class _Fields extends ConsumerWidget {
 }
 
 /// Guardar el gasto.
+///
+/// El botón no se apaga cuando falta algo: apagado no dice qué falta. Se deja
+/// tocar y la respuesta sale justo encima, donde está el dedo.
 class _SaveButton extends ConsumerWidget {
   const _SaveButton();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     watchScreen(context);
-    final saveDisabled = ref.watch(
-      addExpenseProvider.select((s) => s.saveDisabled),
+    final l10n = context.l10n;
+    final (attempted, noAmount, noCategory, noAccount) = ref.watch(
+      addExpenseProvider.select(
+        (s) => (
+          s.attempted,
+          s.missingAmount,
+          s.categoryId == null,
+          s.accountId == null,
+        ),
+      ),
     );
+    final hasAccounts = ref.watch(
+      appDataProvider.select((d) => d.accounts.isNotEmpty),
+    );
+    final missing = [
+      if (attempted) ...[
+        if (noAmount) l10n.addExpenseMissingAmount,
+        if (noCategory) l10n.addExpenseMissingCategory,
+        if (noAccount)
+          hasAccounts
+              ? l10n.addExpenseMissingAccount
+              : l10n.addExpenseNeedsAccount,
+      ],
+    ];
     final form = ref.read(addExpenseProvider.notifier);
-    return PrimaryButton(
-      label: context.l10n.addExpenseSave,
-      disabled: saveDisabled,
-      onTap: () async {
-        if (!await form.save()) return;
-        if (context.mounted) context.go(RouteNames.history);
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8.r,
+      children: [
+        if (missing.isNotEmpty)
+          // `liveRegion`: quien no ve la pantalla también se entera de por qué
+          // no se ha guardado.
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              missing.join('\n'),
+              style: TextStyle(
+                fontSize: AppFontSize.label,
+                color: AppColors.accent300,
+              ),
+            ),
+          ),
+        PrimaryButton(
+          label: l10n.addExpenseSave,
+          onTap: () async {
+            // Antes de guardar: `save` deja el formulario limpio.
+            final date = ref.read(addExpenseProvider).date;
+            final history = ref.read(historyFilterProvider.notifier);
+            if (!await form.save()) return;
+            history.showSaved(date);
+            if (context.mounted) context.go(RouteNames.history);
+          },
+        ),
+      ],
     );
   }
 }

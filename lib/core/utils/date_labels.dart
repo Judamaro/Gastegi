@@ -60,6 +60,9 @@ class DateLabels {
     return _l10n.dayAndMonthShort(d.day, monthAbbr(d).toLowerCase());
   }
 
+  /// `3 de junio de 2026`. Con año: es para fechas que pueden ser de otro.
+  String fullDate(DateTime d) => DateFormat.yMMMMd(_locale).format(d);
+
   static String _capitalize(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }

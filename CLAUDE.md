@@ -150,8 +150,7 @@ queda en la banda 0.82–1.21 en todo el catálogo de pantallas.
 
 > Por qué: `.r` necesita la pantalla ya medida, y un `final` de nivel superior
 > se evalúa al importar el archivo, antes de que `ScreenUtilPlusInit` haya
-> configurado nada → `LateInitializationError`. Es el mismo problema que
-> documenta `AppTheme.dark`, con otra excepción.
+> configurado nada → `LateInitializationError`.
 
 **Los parámetros de tamaño de nuestros widgets viajan en unidades de diseño; los
 escala el widget en su `build`.** `Kicker.size`, `ColorDot.size`,
@@ -284,11 +283,19 @@ addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 > `en_US`. Sin esto la app arranca en inglés y todas las aserciones de texto
 > fallan.
 
-**`AppTheme.dark` es un getter, no un `final` de nivel superior.**
+**La tipografía va empaquetada** (`assets/fonts/Inter-*.ttf`), **un archivo por
+grosor.** Si usas un `FontWeight` nuevo, añade su archivo en `pubspec.yaml`.
 
-> Por qué: un `final` se evalúa al importar el archivo, y `GoogleFonts` dispara
-> una descarga antes de que `setUpAll` desactive `allowRuntimeFetching`.
-> `pumpAndSettle` se cuelga esperando una petición que nunca resuelve.
+> Por qué: descargarla en marcha no funcionaba en Android release —el manifiesto
+> principal no pide INTERNET— y la app salía en Roboto sin fallar nada. Y un
+> grosor sin archivo se pinta con el más cercano, también en silencio: así
+> estuvieron todos los `w500`.
+
+**Un campo de texto cuyo estado sobrevive a la pantalla tiene que sembrarse al
+montar** (`AmountField.didChangeDependencies`, `initialValue` en `AppInput`).
+
+> Por qué: el provider guarda el borrador y el controlador nace vacío. Sin
+> sembrarlo, «Nuevo gasto» enseñaba un cero y guardaba el importe anterior.
 
 ### Categorías: se enlazan por id
 

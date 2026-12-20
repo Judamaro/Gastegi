@@ -17,6 +17,8 @@ class HistoryFilter {
     this.search = '',
     this.categoryId,
     this.range = HistoryRange.month,
+    this.savedOutOfRange,
+    this.resets = 0,
   });
 
   final String search;
@@ -31,6 +33,21 @@ class HistoryFilter {
 
   final HistoryRange range;
 
+  /// Fecha de un gasto recién guardado que ningún rango alcanza a enseñar.
+  final DateTime? savedOutOfRange;
+
+  /// Cuántas veces se han quitado los filtros de golpe.
+  ///
+  /// La página lo usa de `key`: el buscador no lleva controlador propio, así
+  /// que vaciar [search] desde aquí dejaría el texto viejo escrito.
+  final int resets;
+
+  bool get isActive =>
+      search.trim().isNotEmpty ||
+      categoryId != null ||
+      range != HistoryRange.month;
+
+  /// Cualquier cambio retira [savedOutOfRange]: el aviso ya se ha leído.
   HistoryFilter copyWith({
     String? search,
     Object? categoryId = _keep,
@@ -41,6 +58,7 @@ class HistoryFilter {
         ? this.categoryId
         : categoryId as String?,
     range: range ?? this.range,
+    resets: resets,
   );
 }
 
@@ -64,6 +82,29 @@ class HistoryNotifier extends Notifier<HistoryFilter> {
   void setCategory(String? id) => state = state.copyWith(categoryId: id);
 
   void setRange(HistoryRange range) => state = state.copyWith(range: range);
+
+  void clear() => state = HistoryFilter(resets: state.resets + 1);
+
+  /// Deja el historial enseñando el gasto que se acaba de guardar con [date].
+  ///
+  /// Los filtros de la visita anterior podían esconderlo, y un gasto que no
+  /// aparece justo después de guardarlo parece perdido. Si la fecha queda fuera
+  /// de todos los rangos no hay filtro que valga: se dice.
+  void showSaved(DateTime date) {
+    final data = ref.read(appDataProvider);
+    HistoryRange? range;
+    for (final r in HistoryRange.values) {
+      if (r.includes(date, data.today, data.monthAnchor)) {
+        range = r;
+        break;
+      }
+    }
+    state = HistoryFilter(
+      range: range ?? HistoryRange.month,
+      savedOutOfRange: range == null ? date : null,
+      resets: state.resets + 1,
+    );
+  }
 }
 
 final historyFilterProvider = NotifierProvider<HistoryNotifier, HistoryFilter>(

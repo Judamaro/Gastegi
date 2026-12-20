@@ -9,7 +9,6 @@ import 'package:gastegi/core/utils/text_measure.dart';
 import 'package:gastegi/features/accounts/data/repositories/account_repository_impl.dart';
 import 'package:gastegi/features/categories/presentation/pages/category_detail_page.dart';
 import 'package:gastegi/features/expenses/data/repositories/expense_repository_impl.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../../helpers/test_db.dart';
@@ -24,7 +23,6 @@ import '../../../helpers/test_db.dart';
 void main() {
   setUpAll(() async {
     await initTestLocale();
-    GoogleFonts.config.allowRuntimeFetching = false;
   });
 
   late Database db;

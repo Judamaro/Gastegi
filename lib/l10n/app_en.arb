@@ -57,7 +57,9 @@
   "historyRangeLast15": "Last 15 days",
   "historyRangeLast7": "Last 7 days",
   "historyEmptyEver": "No expenses recorded yet",
-  "historyEmptyForFilters": "No results for this search",
+  "historyEmptyForFilters": "No expenses match these filters.",
+  "historyClearFilters": "Clear filters",
+  "historySavedOutOfRange": "Expense saved on {date}. Only the current month and the 14 days before it are shown here.",
   "historyExpenseSubtitle": "{category} · {account}",
 
   "addExpenseTitle": "New expense",
@@ -68,6 +70,9 @@
   "addExpenseOtherDate": "Another date…",
   "addExpenseDescriptionHint": "Description (optional)",
   "addExpenseSave": "Save expense",
+  "addExpenseMissingAmount": "Enter an amount",
+  "addExpenseMissingCategory": "Choose a category",
+  "addExpenseMissingAccount": "Choose an account",
 
   "accountsTitle": "Accounts",
   "accountsTotalBalance": "Total balance",
@@ -109,6 +114,7 @@
   "budgetsSpentOfBudget": "{spent} / {budget}",
   "budgetsOverBy": "Over by {amount}",
   "budgetsRemaining": "{amount} left · {percent}% used",
+  "budgetsNoBudget": "No budget",
   "budgetsAlertOver": "Over",
   "budgetsAlertNear": "Warning",
   "budgetsCreate": "New category",
