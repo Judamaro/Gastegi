@@ -6,6 +6,9 @@ abstract final class AppColors {
   static const Color surface = Color(0xFF232532);
   static const Color text = Color(0xFFE9E9ED);
   static const Color accent = Color(0xFF9184D9);
+
+  /// Lo que destruye datos. Claro a propósito: en texto da 6:1 sobre [surface].
+  static const Color danger = Color(0xFFF2828A);
   static const Color divider = Color(0x29E9E9ED); // text al 16 %
 
   static const Color neutral100 = Color(0xFFF3F5FE);

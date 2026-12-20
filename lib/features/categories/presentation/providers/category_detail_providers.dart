@@ -24,9 +24,10 @@ final categoryExpensesProvider = Provider.family<List<Expense>, String>((
   return ref
       .watch(appDataProvider)
       .expenses
+      // Sin reordenar: `AppData` los trae ya del más reciente al más antiguo, y
+      // `sort` no garantiza respetar el orden dentro de un mismo día.
       .where((e) => e.categoryId == id)
-      .toList()
-    ..sort((a, b) => b.date.compareTo(a.date));
+      .toList();
 });
 
 final categoryTotalProvider = Provider.family<double, String>(

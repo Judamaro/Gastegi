@@ -18,7 +18,9 @@ import 'package:gastegi/features/expenses/presentation/providers/add_expense_not
 /// de enteros y el de decimales) son las mismas que en el saldo de una cuenta y
 /// en una transferencia, escritas una sola vez.
 class AmountField extends ConsumerStatefulWidget {
-  const AmountField({super.key, required this.maxWidth});
+  const AmountField({super.key, required this.maxWidth, required this.form});
+
+  final ExpenseFormProvider form;
 
   /// Ancho disponible, en dp ya medidos.
   ///
@@ -48,7 +50,7 @@ class _AmountFieldState extends ConsumerState<AmountField> {
     super.didChangeDependencies();
     if (_seeded) return;
     _seeded = true;
-    final text = context.money.typedNumber(ref.read(addExpenseProvider).amount);
+    final text = context.money.typedNumber(ref.read(widget.form).amount);
     _controller.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -65,14 +67,14 @@ class _AmountFieldState extends ConsumerState<AmountField> {
   @override
   Widget build(BuildContext context) {
     final money = context.money;
-    final amount = ref.watch(addExpenseProvider.select((s) => s.amount));
+    final amount = ref.watch(widget.form.select((s) => s.amount));
 
     // El estado puede cambiar el importe sin pasar por el campo: `save()` deja
     // el formulario vacío y el controlador no se entera solo —al volver a la
     // pantalla seguiría escrita la cifra del gasto anterior—. La guarda es lo
     // que corta el bucle: mientras se teclea, el estado ya viene de este mismo
     // texto y aquí no queda nada que hacer.
-    ref.listen(addExpenseProvider.select((s) => s.amount), (_, next) {
+    ref.listen(widget.form.select((s) => s.amount), (_, next) {
       if (money.canonical(_controller.text) == next) return;
       final text = money.typedNumber(next);
       _controller.value = TextEditingValue(
@@ -159,9 +161,10 @@ class _AmountFieldState extends ConsumerState<AmountField> {
               key: amountFieldKey,
               controller: _controller,
               focusNode: _focus,
-              // El teclado sube al abrir la pantalla: teclear el importe es lo
-              // primero y lo único obligatorio que se hace aquí.
-              autofocus: true,
+              // El teclado sube al abrir un gasto nuevo: teclear el importe es lo
+              // primero que se hace. Al corregir no, que taparía lo que se viene
+              // a cambiar, y no tiene por qué ser el importe.
+              autofocus: !ref.read(widget.form).isEditing,
               textAlign: TextAlign.center,
               cursorColor: AppColors.accent,
               style: styleOf(size, color: AppColors.text),
@@ -180,7 +183,7 @@ class _AmountFieldState extends ConsumerState<AmountField> {
                 hintStyle: styleOf(size, color: AppColors.neutral700),
               ),
               onChanged: (value) => ref
-                  .read(addExpenseProvider.notifier)
+                  .read(widget.form.notifier)
                   .setAmount(money.canonical(value)),
             ),
           ),

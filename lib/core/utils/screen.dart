@@ -7,6 +7,12 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 /// diseño: escalarlo lo movería justo en las pantallas donde decide algo.
 const double kTabletBreakpoint = 600;
 
+/// Lado mínimo de lo que se toca, en dp reales.
+///
+/// **No se escala**, por lo mismo que [kTabletBreakpoint]: lo fija el dedo y no
+/// el diseño, y con `.r` un móvil pequeño lo dejaría por debajo.
+const double kMinTouchTarget = 48;
+
 /// Suscribe este `build` a los cambios de tamaño de pantalla.
 ///
 /// Llámalo en la **primera línea del `build` de cada pantalla**. No devuelve

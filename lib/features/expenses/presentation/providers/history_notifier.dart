@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
+import 'package:gastegi/app/state/expense_actions_notifier.dart';
 import 'package:gastegi/core/utils/date_utils.dart';
 import 'package:gastegi/features/expenses/domain/entities/expense.dart';
 import 'package:gastegi/features/expenses/presentation/models/history_item.dart';
@@ -139,15 +140,17 @@ final filteredExpensesProvider = Provider<List<Expense>>((ref) {
 /// La clave es el día, no su etiqueta: escribir aquí "Hoy" obligaría a este
 /// archivo a conocer el idioma del usuario.
 final historyGroupsProvider = Provider<List<(DateTime, List<Expense>)>>((ref) {
-  final expenses = ref.watch(filteredExpensesProvider);
+  return _groupByDay(ref.watch(filteredExpensesProvider));
+});
 
+List<(DateTime, List<Expense>)> _groupByDay(List<Expense> expenses) {
   final byDay = <DateTime, List<Expense>>{};
   for (final e in expenses) {
     byDay.putIfAbsent(dateOnly(e.date), () => []).add(e);
   }
   final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
   return [for (final d in days) (d, byDay[d]!)];
-});
+}
 
 /// Los grupos aplanados a una sola lista indexable.
 ///
@@ -155,7 +158,12 @@ final historyGroupsProvider = Provider<List<(DateTime, List<Expense>)>>((ref) {
 /// necesita `itemCount` y un índice, y recorrer grupos anidados obligaría a
 /// construirlos todos para saber en cuál cae la fila N.
 final historyItemsProvider = Provider<List<HistoryItem>>((ref) {
-  final groups = ref.watch(historyGroupsProvider);
+  final groups = _groupByDay(
+    withDeleted(
+      ref.watch(filteredExpensesProvider),
+      ref.watch(expenseActionsProvider(historyScope).select((s) => s.deleted)),
+    ),
+  );
   return [
     for (final (day, items) in groups) ...[
       HistoryDay(day),

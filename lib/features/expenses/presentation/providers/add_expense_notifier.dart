@@ -5,12 +5,13 @@ import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/core/utils/date_utils.dart';
 import 'package:gastegi/core/utils/formatters.dart';
 import 'package:gastegi/features/expenses/data/repositories/expense_repository_impl.dart';
+import 'package:gastegi/features/expenses/domain/entities/expense.dart';
 import 'package:gastegi/features/expenses/domain/usecases/save_expense.dart';
 
 /// Centinela para distinguir "no me pases este campo" de "ponlo a null".
 const Object _keep = Object();
 
-/// El formulario de nuevo gasto.
+/// El formulario de un gasto, nuevo o ya registrado.
 @immutable
 class AddExpenseState {
   const AddExpenseState({
@@ -20,6 +21,7 @@ class AddExpenseState {
     this.accountId,
     this.description = '',
     this.attempted = false,
+    this.original,
   });
 
   /// Importe canónico: dígitos y, como mucho, un punto decimal.
@@ -43,13 +45,23 @@ class AddExpenseState {
   /// errores, tiene campos vacíos.
   final bool attempted;
 
+  /// El gasto que se está corrigiendo, o `null` si es uno nuevo.
+  final Expense? original;
+
+  bool get isEditing => original != null;
+
   bool get missingAmount => amountValue <= 0;
+
+  /// Un gasto nuevo necesita cuenta. Uno que ya se guardó sin ella se puede
+  /// corregir sin obligar a inventársela.
+  bool get missingAccount =>
+      accountId == null && (original == null || original!.accountId != null);
 
   double get amountValue => parseAmount(amount);
 
   /// Un gasto necesita importe, categoría y cuenta.
   bool get saveDisabled =>
-      missingAmount || categoryId == null || accountId == null;
+      missingAmount || categoryId == null || missingAccount;
 
   AddExpenseState copyWith({
     String? amount,
@@ -69,18 +81,36 @@ class AddExpenseState {
     description: description ?? this.description,
     date: date ?? this.date,
     attempted: attempted ?? this.attempted,
+    original: original,
   );
 }
 
 class AddExpenseNotifier extends Notifier<AddExpenseState> {
+  AddExpenseNotifier([this._original]);
+
+  final Expense? _original;
+
   @override
   AddExpenseState build() {
     // La categoría o la cuenta elegidas pueden desaparecer mientras el
     // formulario sigue abierto: se borra una cuenta desde su pantalla y el chip
     // seleccionado se quedaría apuntando a una fila que ya no existe.
     ref.listen(appDataProvider, (_, data) => state = _normalized(state, data));
-    return _empty();
+    final original = _original;
+    return original == null ? _empty() : _from(original);
   }
+
+  static AddExpenseState _from(Expense e) => AddExpenseState(
+    original: e,
+    date: e.date,
+    amount: canonicalAmount(e.val),
+    categoryId: e.categoryId,
+    accountId: e.accountId,
+    // Una descripción igual a la categoría es la que pone `SaveExpense` cuando
+    // se deja vacía. Se devuelve a vacía para que, al cambiar de categoría, el
+    // gasto no se quede con el nombre de la anterior.
+    description: e.desc == e.categoryName ? '' : e.desc,
+  );
 
   AddExpenseState _empty() {
     final data = ref.read(appDataProvider);
@@ -90,10 +120,14 @@ class AddExpenseNotifier extends Notifier<AddExpenseState> {
   static AddExpenseState _normalized(AddExpenseState s, AppData data) {
     // Con una sola cuenta no hay nada que elegir: pedir el toque en cada gasto
     // sería hacer trabajar al usuario para nada.
-    final onlyAccount = data.accounts.length == 1
+    final onlyAccount = s.original == null && data.accounts.length == 1
         ? data.accounts.single.id
         : null;
-    final accountExists = data.accounts.any((a) => a.id == s.accountId);
+    // Al corregir vale también la cuenta que ya tenía, aunque esté archivada o
+    // borrada: cambiar el importe no puede descolgar el gasto de su cuenta.
+    final accountExists =
+        data.accounts.any((a) => a.id == s.accountId) ||
+        (s.original != null && s.accountId == s.original!.accountId);
     final categoryExists =
         s.categoryId == null ||
         data.categories.any((c) => c.id == s.categoryId);
@@ -116,7 +150,7 @@ class AddExpenseNotifier extends Notifier<AddExpenseState> {
 
   void pickCategory(String id) => state = state.copyWith(categoryId: id);
 
-  void pickAccount(String id) => state = state.copyWith(accountId: id);
+  void pickAccount(String? id) => state = state.copyWith(accountId: id);
 
   void setDescription(String value) =>
       state = state.copyWith(description: value);
@@ -141,6 +175,7 @@ class AddExpenseNotifier extends Notifier<AddExpenseState> {
         .read(appDataProvider.notifier)
         .write(
           () => saveExpense(
+            id: state.original?.id,
             date: state.date,
             description: state.description,
             category: category,
@@ -153,12 +188,27 @@ class AddExpenseNotifier extends Notifier<AddExpenseState> {
     // el gasto existiera.
     if (!ran) return false;
 
-    state = _empty();
+    if (!state.isEditing) state = _empty();
     return true;
   }
 }
 
+/// Cualquiera de los dos formularios, para los widgets que los pintan.
+typedef ExpenseFormProvider =
+    NotifierProvider<AddExpenseNotifier, AddExpenseState>;
+
+/// El gasto nuevo. Sobrevive a cerrar la pantalla: es el borrador.
 final addExpenseProvider =
     NotifierProvider<AddExpenseNotifier, AddExpenseState>(
+      AddExpenseNotifier.new,
+    );
+
+/// La corrección de un gasto ya guardado.
+///
+/// Aparte del nuevo, para no pisar su borrador, y `autoDispose` porque aquí
+/// cerrar sí descarta: lo guardado es el gasto que ya existe, y volver a
+/// abrirlo tiene que enseñar ese.
+final editExpenseProvider = NotifierProvider.autoDispose
+    .family<AddExpenseNotifier, AddExpenseState, Expense>(
       AddExpenseNotifier.new,
     );

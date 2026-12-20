@@ -12,6 +12,8 @@
   "commonCancel": "Cancelar",
   "commonSave": "Guardar",
   "commonDelete": "Eliminar",
+  "commonEdit": "Editar",
+  "commonUndo": "Deshacer",
   "commonArchive": "Archivar",
   "commonAll": "Todas",
   "commonToday": "Hoy",
@@ -123,6 +125,14 @@
     }
   },
 
+  "expenseDeleted": "Gasto eliminado",
+  "editExpenseTitle": "Editar gasto",
+  "editExpenseSave": "Guardar cambios",
+  "editExpenseInactiveAccount": "{name} (inactiva)",
+  "@editExpenseInactiveAccount": {
+    "description": "Cuenta archivada o eliminada que un gasto antiguo conserva.",
+    "placeholders": { "name": { "type": "String" } }
+  },
   "addExpenseTitle": "Nuevo gasto",
   "addExpenseCategory": "Categoría",
   "addExpenseAccount": "Cuenta",

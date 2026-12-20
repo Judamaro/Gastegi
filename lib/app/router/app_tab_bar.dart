@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/router/route_names.dart';
+import 'package:gastegi/app/state/expense_actions_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
@@ -9,13 +13,13 @@ import 'package:gastegi/core/widgets/content_width.dart';
 import 'package:go_router/go_router.dart';
 
 /// Barra de pestañas inferior.
-class AppTabBar extends StatelessWidget {
+class AppTabBar extends ConsumerWidget {
   const AppTabBar({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     // `branch` es el índice de la rama del shell, o nulo para "Agregar", que no
     // es una pestaña sino una pantalla que se abre encima y oculta esta barra.
@@ -46,16 +50,22 @@ class AppTabBar extends StatelessWidget {
                   label: label,
                   active:
                       branch != null && navigationShell.currentIndex == branch,
-                  onTap: () => branch == null
-                      ? context.push(RouteNames.addExpense)
-                      // `initialLocation` en la pestaña ya activa vuelve a su
-                      // raíz: tocar Inicio desde el detalle de una categoría
-                      // sale del detalle, como espera cualquiera.
-                      : navigationShell.goBranch(
-                          branch,
-                          initialLocation:
-                              branch == navigationShell.currentIndex,
-                        ),
+                  onTap: () {
+                    // Las ramas siguen vivas al salir de ellas, así que nadie
+                    // más retira la fila abierta ni el «Deshacer» que se dejan.
+                    ref.invalidate(expenseActionsProvider);
+                    if (branch == null) {
+                      unawaited(context.push(RouteNames.addExpense));
+                      return;
+                    }
+                    // `initialLocation` en la pestaña ya activa vuelve a su
+                    // raíz: tocar Inicio desde el detalle de una categoría
+                    // sale del detalle, como espera cualquiera.
+                    navigationShell.goBranch(
+                      branch,
+                      initialLocation: branch == navigationShell.currentIndex,
+                    );
+                  },
                 ),
               ),
           ],

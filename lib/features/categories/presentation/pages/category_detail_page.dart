@@ -6,16 +6,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/router/route_names.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
+import 'package:gastegi/app/state/expense_actions_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/app/theme/entity_visuals.dart';
+import 'package:gastegi/app/widgets/expense_row.dart';
 import 'package:gastegi/core/utils/formatters.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/screen.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
-import 'package:gastegi/core/widgets/amount_tile.dart';
 import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_icon_button.dart';
 import 'package:gastegi/core/widgets/color_dot.dart';
@@ -51,7 +52,10 @@ class CategoryDetailPage extends ConsumerWidget {
 
     final state = ref.watch(appDataProvider);
     final catTotal = ref.watch(categoryTotalProvider(categoryId));
-    final expenses = ref.watch(categoryExpensesProvider(categoryId));
+    final rows = withDeleted(
+      ref.watch(categoryExpensesProvider(categoryId)),
+      ref.watch(expenseActionsProvider(categoryId).select((s) => s.deleted)),
+    );
     final l10n = context.l10n;
     final dates = context.dates;
     final money = context.money;
@@ -157,7 +161,7 @@ class CategoryDetailPage extends ConsumerWidget {
               ),
             ],
           ),
-          if (expenses.isEmpty)
+          if (rows.isEmpty)
             Padding(
               padding: EdgeInsets.symmetric(vertical: 16.r),
               child: Text(
@@ -175,14 +179,14 @@ class CategoryDetailPage extends ConsumerWidget {
           else
             Column(
               children: [
-                for (final e in expenses)
-                  AmountTile(
-                    title: e.desc,
+                for (final e in rows)
+                  ExpenseRow(
+                    scope: categoryId,
+                    expense: e,
                     subtitle: l10n.categoryExpenseSubtitle(
                       dates.dayLabelShort(e.date, state.today),
                       e.accountName ?? l10n.commonNoAccount,
                     ),
-                    amount: money.formatSigned(-e.val),
                   ),
               ],
             ),

@@ -103,6 +103,42 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
     return id;
   }
 
+  @override
+  Future<void> update(
+    String id, {
+    required DateTime date,
+    required String description,
+    required String categoryId,
+    required String? accountId,
+    required double amount,
+  }) => _db.transaction((txn) async {
+    await txn.update(
+      'expenses',
+      {
+        'spent_on': dayKey(date),
+        'description': description,
+        'category_id': categoryId,
+        'account_id': accountId,
+        'amount': amount,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ? AND deleted_at IS NULL',
+      whereArgs: [id],
+    );
+    await recomputeBalances(txn);
+  });
+
+  @override
+  Future<void> restore(String id) => _db.transaction((txn) async {
+    await txn.update(
+      'expenses',
+      {'deleted_at': null, 'updated_at': DateTime.now().millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    await recomputeBalances(txn);
+  });
+
   /// Borrado lógico: la fila sobrevive como tombstone para que el borrado se
   /// pueda propagar cuando exista sincronización.
   @override

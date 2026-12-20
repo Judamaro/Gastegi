@@ -6,6 +6,7 @@ import 'package:gastegi/features/accounts/presentation/pages/accounts_page.dart'
 import 'package:gastegi/features/categories/presentation/pages/budgets_page.dart';
 import 'package:gastegi/features/categories/presentation/pages/category_detail_page.dart';
 import 'package:gastegi/features/dashboard/presentation/pages/home_page.dart';
+import 'package:gastegi/features/expenses/domain/entities/expense.dart';
 import 'package:gastegi/features/expenses/presentation/pages/add_expense_page.dart';
 import 'package:gastegi/features/expenses/presentation/pages/history_page.dart';
 import 'package:go_router/go_router.dart';
@@ -77,32 +78,52 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: RouteNames.addExpense,
-      // Entra desde abajo y no con la transición de la plataforma, que es la
-      // de «he ido a otro sitio». Esto no es otro sitio: es una hoja que se
-      // levanta sobre las pestañas y las tapa, y la dirección lo dice sin
-      // necesidad de explicarlo. Sale por donde entró.
-      pageBuilder: (context, state) => CustomTransitionPage<void>(
-        key: state.pageKey,
-        child: const AddExpensePage(),
-        transitionDuration: BranchTransition.duration,
-        reverseTransitionDuration: BranchTransition.duration,
-        transitionsBuilder: (context, animation, secondary, child) {
-          // Con el ajuste de accesibilidad puesto, aparece y ya está.
-          if (MediaQuery.disableAnimationsOf(context)) return child;
-          final curva = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          );
-          return SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.06),
-              end: Offset.zero,
-            ).animate(curva),
-            child: FadeTransition(opacity: curva, child: child),
-          );
-        },
+      pageBuilder: (context, state) =>
+          _risingPage(state, const AddExpensePage()),
+    ),
+    GoRoute(
+      path: RouteNames.editExpense,
+      // `extra` no sobrevive a que el router rehaga la ruta desde su dirección.
+      // Sin gasto que corregir queda el formulario vacío, con su título de
+      // gasto nuevo. Un `redirect` no basta: al rehacer una ruta apilada no
+      // vuelve a ejecutarse.
+      pageBuilder: (context, state) => _risingPage(
+        state,
+        AddExpensePage(
+          expense: switch (state.extra) {
+            final Expense expense => expense,
+            _ => null,
+          },
+        ),
       ),
     ),
   ],
 );
+
+/// Entra desde abajo y no con la transición de la plataforma, que es la de «he
+/// ido a otro sitio». Esto no es otro sitio: es una hoja que se levanta sobre
+/// las pestañas y las tapa, y la dirección lo dice sin necesidad de explicarlo.
+/// Sale por donde entró.
+CustomTransitionPage<void> _risingPage(GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: BranchTransition.duration,
+      reverseTransitionDuration: BranchTransition.duration,
+      transitionsBuilder: (context, animation, secondary, child) {
+        // Con el ajuste de accesibilidad puesto, aparece y ya está.
+        if (MediaQuery.disableAnimationsOf(context)) return child;
+        final curva = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.06),
+            end: Offset.zero,
+          ).animate(curva),
+          child: FadeTransition(opacity: curva, child: child),
+        );
+      },
+    );

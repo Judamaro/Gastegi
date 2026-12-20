@@ -48,6 +48,8 @@ All three charts use the same colour for each category, so they can be read toge
 - Expenses grouped by day.
 - Filter by period (whole month, last 15 days or last 7 days) and by category.
 - Search by description or category name.
+- Tap an expense to edit or delete it, here or in the detail of its category. Deleting takes effect at
+  once, and you can undo it until you make another change or leave the screen.
 
 #### Accounts
 
@@ -84,7 +86,6 @@ All three charts use the same colour for each category, so they can be read toge
 
 ### Current limitations
 
-- Expenses cannot be edited or deleted once saved.
 - Only expenses are tracked. There is no income; to reflect money coming in, edit the account
   balance.
 - The currency is always the euro.

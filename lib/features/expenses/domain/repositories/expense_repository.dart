@@ -27,6 +27,20 @@ abstract interface class ExpenseRepository {
     required double amount,
   });
 
+  /// Reescribe el gasto [id]. Los saldos de la cuenta de antes y de la de ahora
+  /// quedan recalculados.
+  Future<void> update(
+    String id, {
+    required DateTime date,
+    required String description,
+    required String categoryId,
+    required String? accountId,
+    required double amount,
+  });
+
+  /// Deshace [softDelete]: el gasto vuelve tal como estaba, con su mismo id.
+  Future<void> restore(String id);
+
   /// Borrado lógico; el saldo de la cuenta queda recalculado.
   Future<void> softDelete(String id);
 }

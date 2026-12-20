@@ -17,6 +17,7 @@ import 'package:gastegi/core/widgets/content_width.dart';
 import 'package:gastegi/core/widgets/field_label.dart';
 import 'package:gastegi/core/widgets/primary_button.dart';
 import 'package:gastegi/core/widgets/secondary_button.dart';
+import 'package:gastegi/features/expenses/domain/entities/expense.dart';
 import 'package:gastegi/features/expenses/presentation/providers/add_expense_notifier.dart';
 import 'package:gastegi/features/expenses/presentation/providers/history_notifier.dart';
 import 'package:gastegi/features/expenses/presentation/widgets/amount_field.dart';
@@ -29,11 +30,18 @@ import 'package:go_router/go_router.dart';
 /// en apaisado desaparece media pantalla, y una segunda columna quedaría detrás
 /// de él.
 class AddExpensePage extends ConsumerWidget {
-  const AddExpensePage({super.key});
+  const AddExpensePage({super.key, this.expense});
+
+  /// El gasto que se corrige; `null` para uno nuevo.
+  final Expense? expense;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     watchScreen(context);
+    final expense = this.expense;
+    final form = expense == null
+        ? addExpenseProvider
+        : editExpenseProvider(expense);
 
     // Scaffold propio: esta pantalla es una ruta de nivel superior, fuera del
     // shell de pestañas, así que nadie más se lo pone.
@@ -60,17 +68,20 @@ class AddExpensePage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 12.r,
                       children: [
-                        const _Header(),
+                        _Header(editing: expense != null),
                         Padding(
                           padding: EdgeInsets.only(top: 8.r, bottom: 4.r),
                           // El ancho se mide aquí y baja como parámetro: el
                           // campo no puede montar su propio `LayoutBuilder`
                           // colgando de un `IntrinsicHeight`.
-                          child: AmountField(maxWidth: constraints.maxWidth),
+                          child: AmountField(
+                            maxWidth: constraints.maxWidth,
+                            form: form,
+                          ),
                         ),
-                        const _Fields(),
+                        _Fields(form),
                         const Spacer(),
-                        const _SaveButton(),
+                        _SaveButton(form),
                       ],
                     ),
                   ),
@@ -86,7 +97,9 @@ class AddExpensePage extends ConsumerWidget {
 
 /// Título y botón de cerrar.
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({required this.editing});
+
+  final bool editing;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +108,9 @@ class _Header extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            context.l10n.addExpenseTitle,
+            editing
+                ? context.l10n.editExpenseTitle
+                : context.l10n.addExpenseTitle,
             style: TextStyle(
               fontSize: AppFontSize.title,
               fontWeight: FontWeight.w500,
@@ -116,7 +131,9 @@ class _Header extends StatelessWidget {
 
 /// Categoría, cuenta, fecha y descripción.
 class _Fields extends ConsumerWidget {
-  const _Fields();
+  const _Fields(this.provider);
+
+  final ExpenseFormProvider provider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -126,10 +143,16 @@ class _Fields extends ConsumerWidget {
     // en cada pulsación: sin el `select`, los trece chips se reconstruían por
     // tecla tecleada.
     final (categoryId, accountId, date) = ref.watch(
-      addExpenseProvider.select((s) => (s.categoryId, s.accountId, s.date)),
+      provider.select((s) => (s.categoryId, s.accountId, s.date)),
     );
-    final form = ref.read(addExpenseProvider.notifier);
+    final form = ref.read(provider.notifier);
     final l10n = context.l10n;
+    // La cuenta de un gasto antiguo puede estar archivada o borrada, o no haber
+    // existido nunca: se enseña igual, porque es la que tiene.
+    final original = ref.watch(provider.select((s) => s.original));
+    final inactiveAccount =
+        original != null &&
+        !data.accounts.any((a) => a.id == original.accountId);
 
     final today = data.today;
     final isToday = sameDay(date, today);
@@ -169,7 +192,7 @@ class _Fields extends ConsumerWidget {
             // Sin cuentas no se puede guardar nada: explicarlo y dar la
             // salida, en vez de dejar un hueco vacío y un botón deshabilitado
             // sin motivo aparente.
-            if (data.accounts.isEmpty)
+            if (data.accounts.isEmpty && original == null)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 8.r,
@@ -198,6 +221,16 @@ class _Fields extends ConsumerWidget {
                       active: accountId == a.id,
                       onTap: () => form.pickAccount(a.id),
                     ),
+                  if (inactiveAccount)
+                    AppChip(
+                      label: original.accountName == null
+                          ? l10n.commonNoAccount
+                          : l10n.editExpenseInactiveAccount(
+                              original.accountName!,
+                            ),
+                      active: accountId == original.accountId,
+                      onTap: () => form.pickAccount(original.accountId),
+                    ),
                 ],
               ),
           ],
@@ -224,7 +257,10 @@ class _Fields extends ConsumerWidget {
                 AppChip(
                   label: isPreset
                       ? l10n.addExpenseOtherDate
-                      : context.dates.dayLabelShort(date, today),
+                      // Con año si es de otro: «3 mar» a secas sería este.
+                      : date.year == today.year
+                      ? context.dates.dayLabelShort(date, today)
+                      : context.dates.fullDate(date),
                   active: !isPreset,
                   onTap: () async {
                     final picked = await showDatePicker(
@@ -244,7 +280,7 @@ class _Fields extends ConsumerWidget {
         AppInput(
           hint: l10n.addExpenseDescriptionHint,
           // Solo se lee al montar el campo: enseña el borrador al volver.
-          initialValue: ref.read(addExpenseProvider).description,
+          initialValue: ref.read(provider).description,
           onChanged: form.setDescription,
         ),
       ],
@@ -257,22 +293,25 @@ class _Fields extends ConsumerWidget {
 /// El botón no se apaga cuando falta algo: apagado no dice qué falta. Se deja
 /// tocar y la respuesta sale justo encima, donde está el dedo.
 class _SaveButton extends ConsumerWidget {
-  const _SaveButton();
+  const _SaveButton(this.provider);
+
+  final ExpenseFormProvider provider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     watchScreen(context);
     final l10n = context.l10n;
     final (attempted, noAmount, noCategory, noAccount) = ref.watch(
-      addExpenseProvider.select(
+      provider.select(
         (s) => (
           s.attempted,
           s.missingAmount,
           s.categoryId == null,
-          s.accountId == null,
+          s.missingAccount,
         ),
       ),
     );
+    final editing = ref.watch(provider.select((s) => s.isEditing));
     final hasAccounts = ref.watch(
       appDataProvider.select((d) => d.accounts.isNotEmpty),
     );
@@ -286,7 +325,7 @@ class _SaveButton extends ConsumerWidget {
               : l10n.addExpenseNeedsAccount,
       ],
     ];
-    final form = ref.read(addExpenseProvider.notifier);
+    final form = ref.read(provider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8.r,
@@ -305,12 +344,17 @@ class _SaveButton extends ConsumerWidget {
             ),
           ),
         PrimaryButton(
-          label: l10n.addExpenseSave,
+          label: editing ? l10n.editExpenseSave : l10n.addExpenseSave,
           onTap: () async {
             // Antes de guardar: `save` deja el formulario limpio.
-            final date = ref.read(addExpenseProvider).date;
+            final date = ref.read(provider).date;
             final history = ref.read(historyFilterProvider.notifier);
             if (!await form.save()) return;
+            // Corregir no lleva a ningún sitio: se vuelve a donde estaba.
+            if (editing) {
+              if (context.mounted) context.pop();
+              return;
+            }
             history.showSaved(date);
             if (context.mounted) context.go(RouteNames.history);
           },

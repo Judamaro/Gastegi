@@ -15,6 +15,10 @@ abstract final class RouteNames {
   /// barra de pestañas.
   static const String addExpense = '/add';
 
+  /// Corregir un gasto. El gasto viaja en `extra`: puede ser de un mes que no
+  /// está en memoria, y volver a buscarlo por id sería leerlo dos veces.
+  static const String editExpense = '/edit';
+
   /// El segmento, una sola vez: escrito en los dos sitios, cambiar uno deja
   /// el otro apuntando a una ruta que no existe **sin error de compilación**.
   static const String _categories = 'categories';

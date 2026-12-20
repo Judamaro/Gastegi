@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
+import 'package:gastegi/app/state/expense_actions_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/app/theme/entity_visuals.dart';
+import 'package:gastegi/app/widgets/expense_row.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/screen.dart';
-import 'package:gastegi/core/widgets/amount_tile.dart';
 import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_chip.dart';
 import 'package:gastegi/core/widgets/app_input.dart';
@@ -35,6 +36,11 @@ class HistoryPage extends ConsumerWidget {
     final filter = ref.watch(historyFilterProvider);
     final filters = ref.read(historyFilterProvider.notifier);
     final items = ref.watch(historyItemsProvider);
+    // Otros filtros son otra lista: el aviso de deshacer ya no pinta nada ahí.
+    ref.listen(
+      historyFilterProvider,
+      (_, _) => ref.invalidate(expenseActionsProvider(historyScope)),
+    );
     final l10n = context.l10n;
     final dates = context.dates;
     final page = AppSpacing.page;
@@ -197,13 +203,13 @@ class _ExpenseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AmountTile(
-      title: expense.desc,
+    return ExpenseRow(
+      scope: historyScope,
+      expense: expense,
       subtitle: l10n.historyExpenseSubtitle(
         expense.categoryName,
         expense.accountName ?? l10n.commonNoAccount,
       ),
-      amount: context.money.formatSigned(-expense.val),
       icon: category?.icon,
       iconColor: category?.color,
     );
