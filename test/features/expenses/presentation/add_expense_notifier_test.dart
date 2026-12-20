@@ -166,4 +166,46 @@ void main() {
 
     expect(container.read(appDataProvider).expenses.single.desc, 'Comida');
   });
+
+  test('se propone la última cuenta usada, si sigue en uso', () async {
+    final accounts = AccountRepositoryImpl(db);
+    final ids = [
+      for (final name in ['Efectivo', 'Visa', 'Nómina'])
+        await accounts.create(
+          name: name,
+          kind: '',
+          iconKey: 'money',
+          initialBalance: 100,
+        ),
+    ];
+    final container = await buildLoadedContainer(db);
+    final form = container.read(addExpenseProvider.notifier);
+    String? account() => container.read(addExpenseProvider).accountId;
+
+    // Sin ningún gasto y con varias cuentas no hay nada que proponer.
+    expect(account(), isNull);
+
+    Future<void> spend(String accountId, DateTime date) async {
+      form
+        ..pickCategory(comidaId)
+        ..pickAccount(accountId)
+        ..setDate(date)
+        ..setAmount('9');
+      expect(await form.save(), isTrue);
+    }
+
+    await spend(ids[0], testNow);
+    // La última registrada, aunque el gasto sea de antes.
+    await spend(ids[1], DateTime(testNow.year, testNow.month, 2));
+    expect(account(), ids[1]);
+
+    // Archivada ya no se puede elegir: se propone la anterior.
+    expect(
+      await container
+          .read(appDataProvider.notifier)
+          .write(() => accounts.setArchived(ids[1], true)),
+      isTrue,
+    );
+    expect(account(), ids[0]);
+  });
 }

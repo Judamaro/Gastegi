@@ -110,7 +110,7 @@ void main() {
   test('el total solo cuenta el mes en curso', () async {
     await addExpense(DateTime(2026, 8, 5), 100);
     await addExpense(DateTime(2026, 8, 11), 50);
-    await addExpense(DateTime(2026, 7, 20), 999);
+    await addExpense(DateTime(2026, 7, 12), 999);
 
     final state = await loadData();
 
@@ -127,6 +127,21 @@ void main() {
     expect(state.deltaFraction, closeTo(-0.8498, 0.0001));
   });
 
+  test('compara con los mismos días del mes anterior', () async {
+    await addExpense(DateTime(2026, 7), 10);
+    await addExpense(DateTime(2026, 7, 12), 20);
+    // Después del día 12: todavía no toca contarlo.
+    await addExpense(DateTime(2026, 7, 13), 500);
+    await addExpense(DateTime(2026, 8, 12), 60);
+
+    final state = await loadData(now: DateTime(2026, 8, 12));
+    expect(state.prevThrough, DateTime(2026, 7, 12));
+    expect(state.prevTotal, 30);
+    expect(state.deltaFraction, 1);
+    // La barra de julio sigue siendo el mes entero.
+    expect(state.monthTotals[4].$2, 530);
+  });
+
   test('los cortes semanales llegan al último día real del mes', () async {
     await addExpense(DateTime(2026, 2, 25), 60);
     final container = await buildLoadedContainer(
@@ -136,7 +151,11 @@ void main() {
 
     // Febrero acaba el 28: el día 25 cae en la cuarta semana. Con un corte
     // fijo en el 28 se perdería.
-    expect(container.read(categoryWeeksProvider(categoryId)).last, 60);
+    expect(container.read(categoryWeeksProvider(categoryId)).last, (
+      22,
+      28,
+      60,
+    ));
   });
 
   test('las alertas de presupuesto usan el umbral del 90 %', () async {
@@ -158,6 +177,34 @@ void main() {
     expect(byName['Ocio']!.alert, isTrue);
     expect(byName['Ocio']!.over, isFalse);
     expect(byName['Comida']!.alert, isFalse);
+  });
+
+  test('el total presupuestado no cuenta lo gastado sin presupuesto', () async {
+    final repo = CategoryRepositoryImpl(db);
+    final categories = await repo.all();
+    final ocio = categories.firstWhere((c) => c.name == 'Ocio');
+    final hogar = categories.firstWhere((c) => c.name == 'Hogar');
+    await db.update(
+      'categories',
+      {'budget': 0},
+      where: 'id = ?',
+      whereArgs: [hogar.id],
+    );
+    for (final (id, amount) in [(ocio.id, 124.0), (hogar.id, 5000.0)]) {
+      await expenses.create(
+        date: testNow,
+        description: 'Gasto',
+        categoryId: id,
+        accountId: null,
+        amount: amount,
+      );
+    }
+
+    final state = await loadData();
+    expect(state.total, 5124);
+    expect(state.budgetedSpent, 124);
+    expect(state.budgetedRatio, closeTo(0.1, 0.0001));
+    expect(state.budgetAlerts, isEmpty);
   });
 
   // Este test vigila que ningún trozo de `_normalizeSelections` se pierda por

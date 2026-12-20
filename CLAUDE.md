@@ -150,8 +150,7 @@ queda en la banda 0.82–1.21 en todo el catálogo de pantallas.
 
 > Por qué: `.r` necesita la pantalla ya medida, y un `final` de nivel superior
 > se evalúa al importar el archivo, antes de que `ScreenUtilPlusInit` haya
-> configurado nada → `LateInitializationError`. Es el mismo problema que
-> documenta `AppTheme.dark`, con otra excepción.
+> configurado nada → `LateInitializationError`.
 
 **Los parámetros de tamaño de nuestros widgets viajan en unidades de diseño; los
 escala el widget en su `build`.** `Kicker.size`, `ColorDot.size`,
@@ -185,6 +184,15 @@ eso sus series van acumuladas —la línea k es la suma de las k+1 primeras
 categorías— y la de arriba acaba siendo el total del día. Si alguna vez dejan
 de compartir orden, las tres gráficas dejan de leerse juntas sin que nada falle.
 
+**Se pinta `category.color` y se guarda `category.colorValue`.** El primero
+sale aclarado hasta 3:1 de contraste (`legibleCategoryColor`); el segundo es lo
+que eligió el usuario y lo que compara el selector.
+
+**El ámbar y el rojo (`AppColors.warning` y `danger`) son solo para avisar**, y
+siempre con un texto o un icono al lado. Por eso la barra de un presupuesto es
+neutra mientras va bien: Comida es roja y Transporte amarilla, y con su propio
+color parecerían avisos.
+
 **`fontSizeResolver: FontSizeResolvers.radius` y `splitScreenMode: true` en
 `GastegiApp` son estructurales.** El primero porque `minTextAdapt` es
 configuración muerta —`setSp` delega en el resolver y nunca alcanza la rama que
@@ -204,6 +212,17 @@ apaisado la app sale en miniatura. Los fija `test/app/screen_scale_test.dart`.
 **Los puntos de ruptura no se escalan.** `kTabletBreakpoint` y el tope de
 `ContentWidth` van en dp reales: son límites del dispositivo y de legibilidad,
 no medidas del diseño, y escalarlos los movería justo donde deciden algo.
+
+### Accesibilidad
+
+**Lo que se toca va en `TapTarget`, que mide al menos 48 dp reales aunque se
+dibuje más pequeño**, y lo que no lleva texto necesita un `label`. Lo recorre
+`test/accessibility_test.dart` pantalla por pantalla: una pantalla nueva hay que
+añadirla ahí.
+
+**El rótulo de un campo se pasa también como `label` de `AppInput`.** Nada de
+envolver los dos en `MergeSemantics`: alrededor de un campo de texto hace saltar
+una aserción del propio Flutter.
 
 ### Fechas y números
 
@@ -243,7 +262,7 @@ providers: devuelven datos, no etiquetas.
 
 - `historyGroupsProvider` devuelve `DateTime`, no `"Hoy"`.
 - `AppData.monthTotals` devuelve el mes, no `"Ago"`.
-- `categoryWeeksProvider` devuelve importes, no `"Sem 1"`.
+- `categoryWeeksProvider` devuelve importes, no `"1–7"`.
 
 > Por qué: si la etiqueta se escribe en la lógica, traducirla obliga a tocar la
 > lógica. Ya pasó con `'Todas'`, que hacía de etiqueta **y** de valor de control
@@ -284,16 +303,24 @@ addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 > `en_US`. Sin esto la app arranca en inglés y todas las aserciones de texto
 > fallan.
 
-**`AppTheme.dark` es un getter, no un `final` de nivel superior.**
+**La tipografía va empaquetada** (`assets/fonts/Inter-*.ttf`), **un archivo por
+grosor.** Si usas un `FontWeight` nuevo, añade su archivo en `pubspec.yaml`.
 
-> Por qué: un `final` se evalúa al importar el archivo, y `GoogleFonts` dispara
-> una descarga antes de que `setUpAll` desactive `allowRuntimeFetching`.
-> `pumpAndSettle` se cuelga esperando una petición que nunca resuelve.
+> Por qué: descargarla en marcha no funcionaba en Android release —el manifiesto
+> principal no pide INTERNET— y la app salía en Roboto sin fallar nada. Y un
+> grosor sin archivo se pinta con el más cercano, también en silencio: así
+> estuvieron todos los `w500`.
+
+**Un campo de texto cuyo estado sobrevive a la pantalla tiene que sembrarse al
+montar** (`AmountField.didChangeDependencies`, `initialValue` en `AppInput`).
+
+> Por qué: el provider guarda el borrador y el controlador nace vacío. Sin
+> sembrarlo, «Nuevo gasto» enseñaba un cero y guardaba el importe anterior.
 
 ### Categorías: se enlazan por id
 
 **Nada guarda un nombre de categoría para volver a encontrarla.** La ruta es
-`/home/categories/:id`, `AppData.catTotals`, `dailyCatTotals` y el desglose
+`…/categories/:id` (bajo `/home` y bajo `/budgets`), `AppData.catTotals`, `dailyCatTotals` y el desglose
 mensual se indexan por id, y lo mismo hacen `HistoryFilter.categoryId` y
 `AddExpenseState.categoryId`. El nombre lo escribe el usuario y se puede
 cambiar desde Presupuestos: si algo lo guarda, se queda apuntando al vacío en
@@ -311,7 +338,7 @@ Lo que sí sigue viajando por nombre, y está bien así:
   usuario está leyendo.
 - Las dos normalizaciones contra `appDataProvider` siguen puestas, ahora contra
   el id: el id no cambia al renombrar, pero sí desaparece al borrar.
-- El detalle de categoría sale a Inicio si su categoría desaparece; el botón de
+- El detalle de categoría sale a su ruta padre si su categoría desaparece; el botón de
   volver es parte de esa página, y quedarse en blanco dejaba la pestaña sin
   salida. Renombrar ya no lo dispara.
 

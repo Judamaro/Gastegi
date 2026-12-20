@@ -11,9 +11,14 @@ import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
+import 'package:gastegi/app/widgets/budget_alert_badge.dart';
 import 'package:gastegi/core/utils/formatters.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
+import 'package:gastegi/core/widgets/app_input.dart';
+import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/features/accounts/data/repositories/account_repository_impl.dart';
+import 'package:gastegi/features/accounts/presentation/widgets/account_card.dart';
+import 'package:gastegi/features/accounts/presentation/widgets/account_form.dart';
 import 'package:gastegi/features/categories/presentation/pages/budgets_page.dart';
 import 'package:gastegi/features/categories/presentation/pages/category_detail_page.dart';
 import 'package:gastegi/features/categories/presentation/widgets/budget_card.dart';
@@ -21,8 +26,9 @@ import 'package:gastegi/features/categories/presentation/widgets/category_form.d
 import 'package:gastegi/features/categories/presentation/widgets/delete_category_confirm.dart';
 import 'package:gastegi/features/dashboard/presentation/pages/home_page.dart';
 import 'package:gastegi/features/expenses/data/repositories/expense_repository_impl.dart';
+import 'package:gastegi/features/expenses/presentation/pages/history_page.dart';
+import 'package:gastegi/features/expenses/presentation/providers/add_expense_notifier.dart';
 import 'package:gastegi/features/expenses/presentation/widgets/amount_field.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'helpers/test_db.dart';
@@ -30,9 +36,6 @@ import 'helpers/test_db.dart';
 void main() {
   setUpAll(() async {
     await initTestLocale();
-    // Sin esto, google_fonts intenta descargar la tipografía por red en cada
-    // test: peticiones que nunca resuelven y `pumpAndSettle` que no termina.
-    GoogleFonts.config.allowRuntimeFetching = false;
   });
 
   late Database db;
@@ -234,6 +237,118 @@ void main() {
     expect(home.center.dx, closeTo(384, 0.01), reason: 'centrado');
   });
 
+  testWidgets('en tableta apaisada la navegación va al lado', (tester) async {
+    final id = (await db.query('categories', limit: 1)).single['id']! as String;
+    await ExpenseRepositoryImpl(db).create(
+      date: testNow,
+      description: 'Compra',
+      categoryId: id,
+      accountId: null,
+      amount: 10,
+    );
+    await pumpApp(tester, size: const Size(1280, 800));
+
+    final barra = tester.getRect(find.byType(AppTabBar));
+    expect(barra.left, 0);
+    expect(barra.height, 800);
+    // Y las gráficas, en una segunda columna junto a la dona.
+    final dona = tester.getRect(find.byType(PieChart));
+    final tendencia = tester.getRect(find.byType(LineChart));
+    expect(tendencia.left, greaterThan(dona.right));
+
+    // Las demás pantallas conservan su tope: son de una columna.
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(HistoryPage)).width, 600);
+
+    // Girarla devuelve la barra abajo sin sacar de la pestaña.
+    tester.view.physicalSize = const Size(800 * 3, 1280 * 3);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(AppTabBar)).bottom, 1280);
+    expect(find.byType(HistoryPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Inicio enseña los presupuestos que avisan, y solo esos', (
+    tester,
+  ) async {
+    final ids = {
+      for (final r in await db.query('categories'))
+        r['name']! as String: r['id']! as String,
+    };
+    // Presupuestos de la siembra: 200 en Ocio y 120 en Salud.
+    for (final (name, amount) in [
+      ('Ocio', 208.9),
+      ('Salud', 110.0),
+      ('Hogar', 5.0),
+    ]) {
+      await ExpenseRepositoryImpl(db).create(
+        date: testNow,
+        description: name,
+        categoryId: ids[name]!,
+        accountId: null,
+        amount: amount,
+      );
+    }
+    await pumpApp(tester);
+
+    expect(find.byType(BudgetAlertBadge), findsNWidgets(2));
+    // El excedido, primero.
+    expect(
+      tester.getRect(find.text('Excedido')).top,
+      lessThan(tester.getRect(find.text('Alerta')).top),
+    );
+    await tester.tap(find.text('Excedido'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CategoryDetailPage), findsOneWidget);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('la cuenta se edita bajo su tarjeta y se elimina desde ahí', (
+    tester,
+  ) async {
+    for (final name in ['Efectivo', 'Visa']) {
+      await AccountRepositoryImpl(
+        db,
+      ).create(name: name, kind: '', iconKey: 'money', initialBalance: 10);
+    }
+    final container = await pumpApp(tester);
+    await tester.tap(find.text('Cuentas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eliminar'), findsNothing);
+
+    await tester.tap(find.text('Efectivo'));
+    await tester.pumpAndSettle();
+    final form = tester.getRect(find.byType(AccountForm));
+    expect(
+      form.top,
+      greaterThan(
+        tester.getRect(find.widgetWithText(AccountCard, 'Efectivo')).top,
+      ),
+    );
+    expect(
+      form.bottom,
+      lessThan(tester.getRect(find.widgetWithText(AccountCard, 'Visa')).top),
+    );
+
+    // El primer toque solo abre la confirmación.
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountForm), findsNothing);
+    expect(container.read(appDataProvider).accounts, hasLength(2));
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    expect(container.read(appDataProvider).accounts.single.name, 'Visa');
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('el importe máximo cabe en el móvil pequeño al 1.3× de texto', (
     tester,
   ) async {
@@ -419,7 +534,7 @@ void main() {
 
     expect(container.read(appDataProvider).totalBudget, 1940);
     // El espacio antes del símbolo es duro (U+00A0).
-    expect(find.textContaining('1.940,00 €'), findsOneWidget);
+    expect(find.textContaining('de 1.940,00 €'), findsOneWidget);
 
     // Y editar el presupuesto de una que ya existía: tocar su tarjeta abre el
     // formulario con el importe puesto.
@@ -507,9 +622,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CategoryForm), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(of: card, matching: find.byIcon(AppIcons.x)),
-    );
+    await tester.ensureVisible(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar'));
     await tester.pumpAndSettle();
 
     expect(find.byType(CategoryForm), findsNothing);
@@ -578,9 +693,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: card, matching: find.text('Ocio')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(of: card, matching: find.byIcon(AppIcons.x)),
-    );
+    await tester.ensureVisible(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Eliminar'));
     await tester.pumpAndSettle();
@@ -638,6 +753,180 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('cerrar y reabrir «Nuevo gasto» enseña el borrador', (
+    tester,
+  ) async {
+    // El estado sobrevive a la pantalla: si los campos no lo enseñan, se
+    // guarda un importe que no se ve.
+    final container = await pumpApp(tester);
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(amountFieldKey), '1250');
+    await tester.enterText(find.byType(AppInput), 'Taxi');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(AppIcons.x));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(addExpenseProvider).amount, '1250');
+    expect(find.text('1.250'), findsOneWidget);
+    expect(find.text('Taxi'), findsOneWidget);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('guardar a medias dice qué falta y no guarda', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Escribe un importe'), findsNothing);
+
+    await tester.tap(find.text('Guardar gasto'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Escribe un importe'), findsOneWidget);
+    expect(find.textContaining('Elige una categoría'), findsOneWidget);
+
+    // Cada línea se retira al cumplirla.
+    await tester.enterText(find.byKey(amountFieldKey), '5');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Escribe un importe'), findsNothing);
+    expect(find.textContaining('Elige una categoría'), findsOneWidget);
+    expect(await ExpenseRepositoryImpl(db).count(), 0);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('el gasto recién guardado se ve aunque hubiera filtros', (
+    tester,
+  ) async {
+    await AccountRepositoryImpl(
+      db,
+    ).create(name: 'Efectivo', kind: '', iconKey: 'money', initialBalance: 200);
+    await pumpApp(tester);
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(AppInput), 'xyz');
+    await tester.tap(find.text('Hogar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(amountFieldKey), '7');
+    await tester.enterText(find.byType(AppInput), 'Helado');
+    // La única cuenta ya viene elegida: solo se toca la categoría.
+    await tester.tap(find.text('Comida'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar gasto'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Helado'), findsOneWidget);
+    expect(find.text('xyz'), findsNothing, reason: 'el buscador se vacía');
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('sin resultados se pueden quitar los filtros', (tester) async {
+    await ExpenseRepositoryImpl(db).create(
+      date: testNow,
+      description: 'Pan',
+      categoryId:
+          (await db.query('categories', limit: 1)).single['id']! as String,
+      accountId: null,
+      amount: 2,
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Historial'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(AppInput), 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('Pan'), findsNothing);
+
+    await tester.tap(find.text('Quitar filtros'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pan'), findsOneWidget);
+    expect(find.text('xyz'), findsNothing);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('crear la cuenta que faltaba devuelve al gasto a medias', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester);
+    await tester.tap(find.text('Agregar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(amountFieldKey), '50');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Crear cuenta'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Crear cuenta'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(AppInput).first, 'Efectivo');
+    await tester.ensureVisible(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nuevo gasto'), findsOneWidget);
+    expect(find.text('50'), findsOneWidget);
+    expect(
+      container.read(addExpenseProvider).accountId,
+      container.read(appDataProvider).accounts.single.id,
+    );
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('una categoría sin presupuesto no habla de lo que queda', (
+    tester,
+  ) async {
+    final id = (await db.query('categories', limit: 1)).single['id']! as String;
+    await db.update(
+      'categories',
+      {'budget': 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    await ExpenseRepositoryImpl(db).create(
+      date: testNow,
+      description: 'Pan',
+      categoryId: id,
+      accountId: null,
+      amount: 20,
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Presupuesto'));
+    await tester.pumpAndSettle();
+    final card = find.byType(BudgetCard).first;
+    expect(
+      find.descendant(of: card, matching: find.text('Sin presupuesto')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('Quedan')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(MeterBar)),
+      findsNothing,
+    );
+
+    appRouter.go(RouteNames.categoryDetailOf(id));
+    await tester.pumpAndSettle();
+    expect(find.text('Sin presupuesto'), findsOneWidget);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('la leyenda de categorías aprovecha todo el ancho', (
     tester,
   ) async {
@@ -668,7 +957,12 @@ void main() {
       // mitad y lo que la dona no gastaba se quedaba muerto al final. Se mide
       // por el borde derecho del porcentaje, que va pegado al final de su fila.
       final fila = find
-          .ancestor(of: find.byType(PieChart), matching: find.byType(Row))
+          // El `LayoutBuilder` y no la fila: si los nombres no caben al lado,
+          // la leyenda baja y ya no hay fila que medir.
+          .ancestor(
+            of: find.byType(PieChart),
+            matching: find.byType(LayoutBuilder),
+          )
           .first;
       expect(
         tester.getRect(find.text('100%')).right,
@@ -736,9 +1030,7 @@ void main() {
     }
   });
 
-  testWidgets('las 31 muestras de color caben en el formulario', (
-    tester,
-  ) async {
+  testWidgets('las muestras de color caben en el formulario', (tester) async {
     // La matriz de `responsive_test.dart` no vale para esto: `takeException()`
     // ve un `RenderFlex` desbordado, pero el selector es un `Wrap` y un punto
     // que no cabe se va a la fila siguiente o se sale sin quejarse.
@@ -771,14 +1063,16 @@ void main() {
       );
     }
 
-    // El blanco cierra la paleta, y el anillo es casi blanco: si se pintara
-    // pegado a la muestra, elegirlo no se vería. Tiene que quedar hueco.
-    final white = swatches.at(AppColors.categoryPalette.length - 1);
-    await tester.tap(white);
+    // El anillo es casi blanco: pegado a una muestra clara no se vería. Tiene
+    // que quedar hueco.
+    final last = swatches.at(AppColors.categoryPalette.length - 1);
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    await tester.tap(last);
     await tester.pumpAndSettle();
 
     final ring = find
-        .ancestor(of: white, matching: find.byType(Container))
+        .ancestor(of: last, matching: find.byType(Container))
         .first;
     final decoration =
         tester.widget<Container>(ring).decoration! as BoxDecoration;
@@ -787,8 +1081,103 @@ void main() {
     // Y el anillo sobresale más que su propio grosor: la diferencia de más es
     // el hueco, y sin él el anillo casi blanco se fundiría con la muestra.
     final margen =
-        (tester.getRect(ring).width - tester.getRect(white).width) / 2;
+        (tester.getRect(ring).width - tester.getRect(last).width) / 2;
     expect(margen, greaterThan(stroke.width));
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('un color de fuera de la paleta se conserva y se ofrece', (
+    tester,
+  ) async {
+    await db.update(
+      'categories',
+      {'color': 0xFFFFFFFF},
+      where: 'name = ?',
+      whereArgs: ['Hogar'],
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Presupuesto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hogar'));
+    await tester.pumpAndSettle();
+
+    final swatches = find.descendant(
+      of: find.byType(CategoryForm),
+      matching: find.byWidgetPredicate(_colorSwatch),
+    );
+    // Sigue ahí después de probar otro: se puede volver atrás.
+    expect(swatches, findsNWidgets(AppColors.categoryPalette.length + 1));
+    await tester.ensureVisible(swatches.first);
+    await tester.pumpAndSettle();
+    await tester.tap(swatches.first);
+    await tester.pumpAndSettle();
+    expect(swatches, findsNWidgets(AppColors.categoryPalette.length + 1));
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('el Historial sin ningún gasto lleva a registrar el primero', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    appRouter.go(RouteNames.history);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Registrar el primero'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nuevo gasto'), findsOneWidget);
+
+    appRouter.go(RouteNames.home);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('de Presupuesto al detalle, y del detalle a editar', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(320, 568));
+    await tester.tap(find.text('Presupuesto'));
+    await tester.pumpAndSettle();
+    final card = find.widgetWithText(BudgetCard, 'Compras');
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver gastos'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CategoryDetailPage), findsOneWidget);
+
+    // Volver lleva a la lista de la que se salió, no a Inicio.
+    await tester.tap(find.byTooltip('Volver'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BudgetsPage), findsOneWidget);
+
+    // Desde el detalle de Inicio, «Editar» abre el formulario y a la vista.
+    final id =
+        (await db.query(
+              'categories',
+              where: 'name = ?',
+              whereArgs: ['Salud'],
+            )).single['id']!
+            as String;
+    for (final route in [
+      RouteNames.categoryDetailOf(id),
+      RouteNames.budgetDetailOf(id),
+    ]) {
+      appRouter.go(route);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BudgetsPage), findsOneWidget, reason: route);
+      final form = tester.getRect(find.byType(CategoryForm));
+      expect(form.top, inInclusiveRange(0, 400), reason: route);
+      expect(find.widgetWithText(AppInput, 'Salud'), findsOneWidget);
+      await tester.ensureVisible(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+    }
 
     appRouter.go(RouteNames.home);
     await tester.pumpAndSettle();

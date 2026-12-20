@@ -26,6 +26,19 @@ class DateLabels {
   String monthName(DateTime m) =>
       _capitalize(DateFormat('MMMM', _locale).format(m));
 
+  /// El mes dentro de una frase: `agosto`, `August`.
+  ///
+  /// Como lo escribe el idioma y no en minúscula a la fuerza, que en inglés es
+  /// una falta.
+  String monthInline(DateTime m) => DateFormat('MMMM', _locale).format(m);
+
+  /// La abreviatura dentro de una frase: `ago`, `Aug`.
+  String monthAbbrInline(DateTime m) {
+    final name = monthInline(m);
+    final abbr = monthAbbr(m);
+    return name == name.toLowerCase() ? abbr.toLowerCase() : abbr;
+  }
+
   /// `Ago`, de tres letras.
   ///
   /// Sale del catálogo de traducciones y no de `DateFormat('MMM')` porque el
@@ -46,19 +59,25 @@ class DateLabels {
     _ => _l10n.monthAbbr12,
   };
 
+  /// `12 de agosto`, sin «hoy» ni «ayer».
+  String dayInline(DateTime d) => _l10n.dayAndMonth(d.day, monthInline(d));
+
   /// Cabecera de grupo del historial: `Hoy`, `Ayer` o `12 de agosto`.
   String dayLabel(DateTime d, DateTime today) {
     if (sameDay(d, today)) return _l10n.commonToday;
     if (sameDay(d, daysBefore(today, 1))) return _l10n.commonYesterday;
-    return _l10n.dayAndMonth(d.day, monthName(d).toLowerCase());
+    return _l10n.dayAndMonth(d.day, monthInline(d));
   }
 
   /// Versión corta para listas de detalle: `Hoy`, `Ayer` o `12 ago`.
   String dayLabelShort(DateTime d, DateTime today) {
     if (sameDay(d, today)) return _l10n.commonToday;
     if (sameDay(d, daysBefore(today, 1))) return _l10n.commonYesterday;
-    return _l10n.dayAndMonthShort(d.day, monthAbbr(d).toLowerCase());
+    return _l10n.dayAndMonthShort(d.day, monthAbbrInline(d));
   }
+
+  /// `3 de junio de 2026`. Con año: es para fechas que pueden ser de otro.
+  String fullDate(DateTime d) => DateFormat.yMMMMd(_locale).format(d);
 
   static String _capitalize(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

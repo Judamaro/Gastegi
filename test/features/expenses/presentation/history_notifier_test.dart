@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/features/categories/data/repositories/category_repository_impl.dart';
@@ -54,11 +55,92 @@ void main() {
     final container = await buildLoadedContainer(db, now: DateTime(2026, 8, 3));
     final filters = container.read(historyFilterProvider.notifier);
 
-    filters.setRange(HistoryRange.month);
     expect(container.read(filteredExpensesProvider), hasLength(1));
 
-    filters.setRange(HistoryRange.last7);
+    filters.toggleRange(HistoryRange.last7);
     expect(container.read(filteredExpensesProvider), hasLength(2));
+
+    // Tocarlo otra vez lo quita: ya no hay un chip de «Todo el mes».
+    filters.toggleRange(HistoryRange.last7);
+    expect(container.read(filteredExpensesProvider), hasLength(1));
+  });
+
+  /// Espera a que el mes pedido esté leído y devuelve sus importes.
+  Future<List<double>> amounts(ProviderContainer container) async {
+    while (container.read(historyLoadingProvider)) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    return [for (final e in container.read(filteredExpensesProvider)) e.val];
+  }
+
+  test('un mes cerrado trae los suyos y solo los suyos', () async {
+    // Los bordes: el último día del anterior y el primero del siguiente.
+    await addExpense(DateTime(2026, 2, 28), 1);
+    await addExpense(DateTime(2026, 3), 2);
+    await addExpense(DateTime(2026, 3, 31), 3);
+    await addExpense(DateTime(2026, 4), 4);
+
+    final container = await buildLoadedContainer(db);
+    container.listen(filteredExpensesProvider, (_, _) {});
+    expect(
+      container.read(appDataProvider).firstExpenseDate,
+      DateTime(2026, 2, 28),
+    );
+
+    container.read(historyFilterProvider.notifier).setMonth(DateTime(2026, 3));
+    expect(container.read(historyLoadingProvider), isTrue);
+    expect(await amounts(container), [3, 2]);
+  });
+
+  test('cambiar de mes conserva la búsqueda y la categoría', () async {
+    final container = await buildLoadedContainer(db);
+    final filters = container.read(historyFilterProvider.notifier);
+    filters
+      ..setSearch('pan')
+      ..setCategory(comidaId)
+      ..toggleRange(HistoryRange.last7)
+      ..setMonth(DateTime(2026, 3));
+
+    final filter = container.read(historyFilterProvider);
+    expect(filter.search, 'pan');
+    expect(filter.categoryId, comidaId);
+    expect(filter.range, HistoryRange.month);
+
+    // Y quitar los filtros no saca del mes.
+    filters.clear();
+    expect(container.read(historyFilterProvider).isActive, isFalse);
+    expect(container.read(historyFilterProvider).month, DateTime(2026, 3));
+  });
+
+  test('showMonthOf enseña el mes entero de la fecha', () async {
+    final container = await buildLoadedContainer(db, now: DateTime(2026, 8, 3));
+    final filters = container.read(historyFilterProvider.notifier);
+
+    filters.setSearch('xyz');
+    filters.showMonthOf(DateTime(2026, 7, 25));
+    expect(container.read(historyFilterProvider).search, isEmpty);
+    expect(container.read(historyFilterProvider).month, DateTime(2026, 7));
+
+    // El mes en curso es `null`, para seguir al calendario.
+    filters.showMonthOf(DateTime(2026, 8, 2));
+    expect(container.read(historyFilterProvider).month, isNull);
+  });
+
+  test('una escritura refresca también el mes cerrado', () async {
+    await addExpense(DateTime(2026, 3, 5), 10);
+    final container = await buildLoadedContainer(db);
+    container.listen(filteredExpensesProvider, (_, _) {});
+    container.read(historyFilterProvider.notifier).setMonth(DateTime(2026, 3));
+    expect(await amounts(container), [10]);
+
+    final ran = await container
+        .read(appDataProvider.notifier)
+        .write(() => addExpense(DateTime(2026, 3, 6), 20));
+    expect(ran, isTrue);
+    while ((await amounts(container)).length < 2) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(await amounts(container), [20, 10]);
   });
 
   test('el filtro de categoría nulo significa todas', () async {

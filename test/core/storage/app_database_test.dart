@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastegi/app/theme/entity_visuals.dart';
 import 'package:gastegi/core/storage/app_database.dart';
 import 'package:gastegi/core/storage/seed.dart';
 import 'package:gastegi/features/accounts/data/repositories/account_repository_impl.dart';
@@ -25,7 +24,7 @@ void main() {
 
     final comida = categories.firstWhere((c) => c.name == 'Comida');
     expect(comida.budget, 500);
-    expect(comida.color.toARGB32(), 0xFFCD3D3E);
+    expect(comida.colorValue, 0xFFCD3D3E);
 
     // El dinero lo pone el usuario: ni cuentas ni gastos de mentira.
     expect(

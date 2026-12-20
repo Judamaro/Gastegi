@@ -6,6 +6,13 @@ abstract final class AppColors {
   static const Color surface = Color(0xFF232532);
   static const Color text = Color(0xFFE9E9ED);
   static const Color accent = Color(0xFF9184D9);
+
+  /// Cerca del límite de un presupuesto. 8:1 en texto sobre [surface].
+  static const Color warning = Color(0xFFF0B24A);
+
+  /// Lo que se ha pasado, lo que falla y lo que destruye datos. Claro a
+  /// propósito: en texto da 6:1 sobre [surface].
+  static const Color danger = Color(0xFFF2828A);
   static const Color divider = Color(0x29E9E9ED); // text al 16 %
 
   static const Color neutral100 = Color(0xFFF3F5FE);
@@ -30,7 +37,9 @@ abstract final class AppColors {
 
   /// Colores elegibles al crear o editar una categoría.
   ///
-  /// Una rueda de tono de treinta pasos más el blanco. No sale de la escala
+  /// Doce tonos repartidos por la rueda: los que aún se distinguen en una
+  /// porción de dona. Quien tenga una categoría con un color de fuera lo
+  /// conserva, y el formulario se lo sigue ofreciendo. No sale de la escala
   /// `accent`/`neutral`: aquélla son tokens del sistema de diseño y cambia con
   /// él, mientras que esto es un catálogo de elección del usuario, y el color
   /// que elija queda guardado en su base de datos.
@@ -40,36 +49,17 @@ abstract final class AppColors {
   /// tono apagado ahí no se distingue del de al lado.
   static const List<Color> categoryPalette = [
     Color(0xFFCD3D3E),
-    Color(0xFFCB593F),
-    Color(0xFFCD763D),
     Color(0xFFCF933D),
-    Color(0xFFCFB23E),
     Color(0xFFD1D040),
-    Color(0xFFB4D13E),
-    Color(0xFF96D13E),
     Color(0xFF7BD140),
-    Color(0xFF5DD240),
     Color(0xFF3FD53F),
-    Color(0xFF3FD55C),
-    Color(0xFF41D67D),
     Color(0xFF40D799),
-    Color(0xFF41D6B9),
     Color(0xFF42D8D8),
-    Color(0xFF41BBD8),
     Color(0xFF419DDA),
-    Color(0xFF407EDC),
-    Color(0xFF4360DD),
     Color(0xFF4241DE),
-    Color(0xFF6142DE),
     Color(0xFF8242E0),
-    Color(0xFFA142DF),
-    Color(0xFFC142E0),
     Color(0xFFE242E4),
-    Color(0xFFE242C2),
-    Color(0xFFE343A5),
     Color(0xFFE34383),
-    Color(0xFFE54465),
-    Color(0xFFFFFFFF),
   ];
 
   /// Color de partida de una categoría nueva.

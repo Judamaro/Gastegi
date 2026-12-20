@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gastegi/app/router/app_tab_bar.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
-import 'package:gastegi/core/widgets/content_width.dart';
+import 'package:gastegi/core/utils/screen.dart';
 import 'package:go_router/go_router.dart';
 
 /// Scaffold de las pantallas con pestañas.
@@ -25,12 +25,25 @@ class AppShell extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(child: ContentWidth(child: navigationShell)),
-            if (!tecladoAbierto) AppTabBar(navigationShell: navigationShell),
-          ],
-        ),
+        // En una tableta tumbada sobra ancho y falta alto, así que la navegación
+        // pasa al lado y ahí el teclado ya no le disputa nada. Mover el shell de
+        // sitio no pierde el estado de las pestañas: go_router le pone una
+        // `GlobalKey`.
+        child: isExpanded(context)
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppTabBar(navigationShell: navigationShell, vertical: true),
+                  Expanded(child: navigationShell),
+                ],
+              )
+            : Column(
+                children: [
+                  Expanded(child: navigationShell),
+                  if (!tecladoAbierto)
+                    AppTabBar(navigationShell: navigationShell),
+                ],
+              ),
       ),
     );
   }

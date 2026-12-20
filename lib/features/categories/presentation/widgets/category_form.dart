@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
+import 'package:gastegi/app/router/route_names.dart';
+import 'package:gastegi/app/state/app_data_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
+import 'package:gastegi/app/theme/entity_visuals.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_chip.dart';
 import 'package:gastegi/core/widgets/app_input.dart';
 import 'package:gastegi/core/widgets/field_label.dart';
+import 'package:gastegi/core/widgets/form_actions.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/money_input.dart';
-import 'package:gastegi/core/widgets/primary_button.dart';
-import 'package:gastegi/core/widgets/secondary_button.dart';
+import 'package:gastegi/core/widgets/reveal_on_mount.dart';
+import 'package:gastegi/core/widgets/tap_target.dart';
 import 'package:gastegi/features/categories/presentation/category_failure_message.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
 import 'package:gastegi/l10n/generated/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 
 /// Alta y edición de una categoría con su presupuesto, en línea bajo su tarjeta.
-class CategoryForm extends ConsumerStatefulWidget {
+class CategoryForm extends ConsumerWidget {
   const CategoryForm({super.key, this.attached = false});
 
   /// Va cosido bajo la tarjeta de la categoría que edita, dentro del recuadro
@@ -28,33 +33,7 @@ class CategoryForm extends ConsumerStatefulWidget {
   final bool attached;
 
   @override
-  ConsumerState<CategoryForm> createState() => _CategoryFormState();
-}
-
-class _CategoryFormState extends ConsumerState<CategoryForm> {
-  @override
-  void initState() {
-    super.initState();
-    // El formulario nace bajo la tarjeta que se ha tocado, y esa tarjeta puede
-    // estar al pie de la ventana: mide 430 dp de alto, así que abrirlo desde la
-    // mitad de abajo lo dejaría fuera de pantalla y parecería que el toque no
-    // ha hecho nada. Quien llama le pone una `key` por categoría, de modo que
-    // saltar de una a otra crea un estado nuevo y esto vuelve a correr.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Después del frame: durante el `build` todavía no hay geometría que
-      // consultar.
-      Scrollable.ensureVisible(
-        context,
-        alignment: 0.5,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-      );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(categoryFormProvider);
     final form = ref.read(categoryFormProvider.notifier);
     final l10n = context.l10n;
@@ -62,18 +41,58 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     // conservaría el texto de la categoría anterior al cambiar de una a otra.
     final formKey = state.editingId ?? 'new';
 
+    // El color que ya tenía la categoría se ofrece siempre, aunque no sea de la
+    // paleta: sin él se abriría sin nada marcado y probar otro no tendría
+    // vuelta atrás.
+    final saved = state.isEditing
+        ? ref.watch(appDataProvider).categoryById(state.editingId!)?.colorValue
+        : null;
+    final palette = [
+      ...AppColors.categoryPalette,
+      if (saved != null &&
+          AppColors.categoryPalette.every((c) => c.toARGB32() != saved))
+        Color(saved),
+    ];
+
     final fields = <Widget>[
-      Kicker(
-        state.isEditing
-            ? l10n.categoryFormEditTitle
-            : l10n.categoryFormNewTitle,
-      ),
+      if (state.editingId case final id?)
+        Row(
+          spacing: 8.r,
+          children: [
+            Expanded(child: Kicker(l10n.categoryFormEditTitle)),
+            TapTarget(
+              onTap: () => context.go(RouteNames.budgetDetailOf(id)),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4.r,
+                children: [
+                  Text(
+                    l10n.categorySeeExpenses,
+                    style: TextStyle(
+                      fontSize: AppFontSize.label,
+                      color: AppColors.accent300,
+                    ),
+                  ),
+                  Icon(
+                    AppIcons.caretRight,
+                    size: 12.r,
+                    color: AppColors.accent300,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        )
+      else
+        Kicker(l10n.categoryFormNewTitle),
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 5.r,
         children: [
-          FieldLabel(l10n.categoryFormName),
+          ExcludeSemantics(child: FieldLabel(l10n.categoryFormName)),
           AppInput(
+            label: l10n.categoryFormName,
             key: ValueKey('cat-name-$formKey'),
             hint: l10n.categoryFormNameHint,
             initialValue: state.name,
@@ -88,7 +107,6 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
           FieldLabel(l10n.categoryFormIcon),
           Wrap(
             spacing: 6.r,
-            runSpacing: 6,
             children: [
               for (final key in AppIcons.categoryIconKeys)
                 AppChip(
@@ -107,12 +125,15 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
         children: [
           FieldLabel(l10n.categoryFormColor),
           Wrap(
-            spacing: 6.r,
-            runSpacing: 6.r,
             children: [
-              for (final color in AppColors.categoryPalette)
+              for (final (i, color) in palette.indexed)
                 _ColorOption(
                   color: color,
+                  label: l10n.categoryColorOption(
+                    _colorName(l10n, color),
+                    i + 1,
+                    palette.length,
+                  ),
                   // El ARGB y no el `Color`: es lo que guarda la entidad, y
                   // comparar objetos de color aquí sería comparar de más.
                   active: state.colorValue == color.toARGB32(),
@@ -126,10 +147,11 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 5.r,
         children: [
-          FieldLabel(l10n.categoryFormBudget),
+          ExcludeSemantics(child: FieldLabel(l10n.categoryFormBudget)),
           // Sin `allowNegative`: el esquema tiene un CHECK (budget >= 0), y
           // un presupuesto en negativo no significa nada.
           MoneyInput(
+            label: l10n.categoryFormBudget,
             key: ValueKey('cat-budget-$formKey'),
             hint: l10n.accountFormAmountHint,
             initialValue: state.budget,
@@ -142,33 +164,31 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
           categoryFailureMessage(l10n, state.failure!),
           style: TextStyle(
             fontSize: AppFontSize.label,
-            color: AppColors.accent,
+            color: AppColors.danger,
           ),
         ),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        spacing: 8.r,
-        children: [
-          SecondaryButton(label: l10n.commonCancel, onTap: form.close),
-          // Ancho mínimo y no fijo: el botón conserva su presencia y crece
-          // con la etiqueta cuando el tamaño de letra del sistema la alarga.
-          ConstrainedBox(
-            constraints: BoxConstraints(minWidth: 110.r),
-            child: PrimaryButton(label: l10n.commonSave, onTap: form.submit),
-          ),
-        ],
+      FormActions(
+        onCancel: form.close,
+        onSave: form.submit,
+        onDelete: state.editingId == null
+            ? null
+            : () => form.askDelete(state.editingId!),
       ),
     ];
 
-    if (!widget.attached) {
-      return AppCard(gap: 12, elevated: true, children: fields);
+    if (!attached) {
+      return RevealOnMount(
+        child: AppCard(gap: 12, elevated: true, children: fields),
+      );
     }
-    return Padding(
-      padding: AppSpacing.card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12.r,
-        children: fields,
+    return RevealOnMount(
+      child: Padding(
+        padding: AppSpacing.card,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12.r,
+          children: fields,
+        ),
       ),
     );
   }
@@ -182,19 +202,24 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
 class _ColorOption extends StatelessWidget {
   const _ColorOption({
     required this.color,
+    required this.label,
     required this.active,
     required this.onTap,
   });
 
   final Color color;
+  final String label;
   final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return TapTarget(
       onTap: onTap,
-      customBorder: const CircleBorder(),
+      label: label,
+      selected: active,
+      alignment: Alignment.centerLeft,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
       child: Container(
         // El anillo no toca la muestra: entre los dos queda un hueco del color
         // de la tarjeta. Pegado se pierde sobre los tonos claros —la paleta
@@ -215,11 +240,32 @@ class _ColorOption extends StatelessWidget {
           // grande el selector se comía media pantalla de formulario.
           width: 26.r,
           height: 26.r,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          // Como se verá puesta, no como se guarda.
+          decoration: BoxDecoration(
+            color: legibleCategoryColor(color),
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     );
   }
+}
+
+/// Nombre del tono, para quien no ve la muestra. La paleta es una rueda, así que
+/// sale del ángulo y no de una lista que habría que mantener a la par.
+String _colorName(AppLocalizations l10n, Color color) {
+  final hsl = HSLColor.fromColor(color);
+  if (hsl.saturation < 0.1 || hsl.lightness > 0.95) return l10n.colorWhite;
+  return switch (hsl.hue) {
+    < 12 || >= 345 => l10n.colorRed,
+    < 42 => l10n.colorOrange,
+    < 66 => l10n.colorYellow,
+    < 160 => l10n.colorGreen,
+    < 195 => l10n.colorTurquoise,
+    < 252 => l10n.colorBlue,
+    < 290 => l10n.colorPurple,
+    _ => l10n.colorPink,
+  };
 }
 
 /// Nombre visible de un icono de categoría.

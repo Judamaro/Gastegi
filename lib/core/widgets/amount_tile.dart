@@ -58,7 +58,7 @@ class AmountTile extends StatelessWidget {
                   subtitle,
                   style: TextStyle(
                     fontSize: AppFontSize.caption,
-                    color: AppColors.neutral600,
+                    color: AppColors.neutral500,
                   ),
                 ),
               ],

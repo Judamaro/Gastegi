@@ -46,6 +46,6 @@ void main() {
     );
     final today = DateTime(2026, 8, 12);
     expect(en.dayLabel(today, today), 'Today');
-    expect(en.dayLabel(DateTime(2026, 8, 3), today), 'august 3');
+    expect(en.dayLabel(DateTime(2026, 8, 3), today), 'August 3');
   });
 }

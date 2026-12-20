@@ -24,30 +24,36 @@ no server: your data lives in a local SQLite database.
 
 #### Home
 
-- Total spent this month, compared with the previous month.
+- Total spent this month, compared with the same days of the previous month.
+- Budgets close to their limit or over it, if there are any. Tap one to open its category.
 - Donut chart of spending by category. Tap a slice or a legend row to open that category.
 - Daily spending trend for the current month, stacked by category.
-- Bar chart of the last 6 months, stacked by category.
+- Bar chart of the last 6 months, stacked by category, with the total of each month.
 
 All three charts use the same colour for each category, so they can be read together.
 
 #### Category detail
 
 - What the category represents in the current month, as an amount and a share of your total.
-- Budget progress for the category.
+- Budget progress for the category, and a button to edit it.
 - Spending by week, and the list of expenses of the month.
 
 #### New expense
 
 - Enter the amount, then choose a category and an account.
 - Date: today, yesterday or any earlier date since 2020. Future dates are not allowed.
+- The account you used last is already selected.
 - Optional description. If you leave it empty, the expense takes the name of its category.
 
 #### History
 
 - Expenses grouped by day.
-- Filter by period (whole month, last 15 days or last 7 days) and by category.
+- Go back month by month, as far as your first expense. Each month shows how many expenses it has and
+  what they add up to. Tapping a month in the Home bar chart opens it here.
+- Filter by category and, in the current month, by the last 15 or 7 days.
 - Search by description or category name.
+- Tap an expense to edit or delete it, here or in the detail of its category. Deleting takes effect at
+  once, and you can undo it until you make another change or leave the screen.
 
 #### Accounts
 
@@ -56,12 +62,15 @@ All three charts use the same colour for each category, so they can be read toge
 - See the balance of each account and your total balance. Balances update as you record expenses.
 - Transfer money between two accounts.
 - Delete an account at any time: its expenses are kept. If it has expenses, you can archive it
-  instead, which hides it from the app.
+  instead: it leaves your total balance and your lists, and you can restore it at the end of the
+  Accounts tab.
 
 #### Budgets
 
-- Give each category a monthly budget, and see how much you have spent and how much is left.
-- A **Warning** label appears at 90% of a budget, and an **Over** label at 100%.
+- Give each category a monthly budget, and see how much you have spent and how much is left, by
+  category and overall. The overall figure leaves out categories without a budget.
+- Budgets that need attention come first. Tap one to edit it or to see its expenses.
+- An amber **Warning** label appears at 90% of a budget, and a red **Over** label at 100%.
 - Create, rename, recolour and delete categories. A category with expenses cannot be deleted; if you
   no longer use it, set its budget to zero.
 
@@ -84,14 +93,11 @@ All three charts use the same colour for each category, so they can be read toge
 
 ### Current limitations
 
-- Expenses cannot be edited or deleted once saved.
 - Only expenses are tracked. There is no income; to reflect money coming in, edit the account
   balance.
 - The currency is always the euro.
-- History covers the current month and the 14 days before it. Older months only appear as totals in
-  the Home bar chart, up to 6 months back.
+- The detail of a category only covers the current month.
 - Transfers update balances, but there is no screen that lists them.
-- An archived account cannot be restored from the app.
 - There is no backup, export or sync between devices, so your data stays on that one device.
 
 ### Installing
@@ -119,7 +125,7 @@ and go_router for navigation. It targets Android, iOS, Linux, Windows and macOS.
 | Charts          | `fl_chart`                                                               |
 | Responsive size | `flutter_screenutil_plus`                                                |
 | Localization    | `flutter_localizations`, `intl`, generated from `.arb` files             |
-| Typography      | `google_fonts`, Phosphor icon fonts bundled in `assets/fonts/`           |
+| Typography      | Inter and Phosphor icon fonts, bundled in `assets/fonts/`                |
 
 ### Architecture
 
@@ -224,6 +230,7 @@ explains what is reserved for it.
 | `/history`            | History         | Shell branch                                         |
 | `/accounts`           | Accounts        | Shell branch                                         |
 | `/budgets`            | Budgets         | Shell branch                                         |
+| `/budgets/categories/:id` | Category detail | The same screen, opened from Budgets             |
 | `/add`                | New expense     | Outside the shell: the only screen without a tab bar |
 
 ### Design decisions
@@ -248,7 +255,7 @@ explains what is reserved for it.
   shrink: the `FittedBox` on Home and the measured amount on New expense would become illegible. The
   only exceptions are the two texts in the centre of the donut, which are sized from its diameter.
 - **On tablets, content is limited to 600 dp and centred** rather than stretched, because a 700 dp
-  column is hard to read.
+  column is hard to read. In landscape, navigation moves to the left side and Home uses two columns.
 - **New expense is a single scrolling column**, in landscape too. The system keyboard takes half the
   screen, and a second column would end up behind it.
 - **Month abbreviations are written by hand** in the `.arb` files. Spanish CLDR returns `ago.` and

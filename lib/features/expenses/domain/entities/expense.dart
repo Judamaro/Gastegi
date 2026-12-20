@@ -12,6 +12,7 @@ class Expense {
     required this.accountId,
     required this.accountName,
     required this.val,
+    required this.createdAt,
   });
 
   /// UUID de texto; ver la nota en `Category`.
@@ -29,6 +30,9 @@ class Expense {
   final String? accountName;
 
   final double val;
+
+  /// Milisegundos de época del alta. Ordena los gastos de un mismo día.
+  final int createdAt;
 
   /// Día del mes; lo usan los cortes semanales del detalle de categoría.
   int get day => date.day;

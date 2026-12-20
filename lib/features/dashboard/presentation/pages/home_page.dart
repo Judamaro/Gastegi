@@ -6,26 +6,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/router/route_names.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
+import 'package:gastegi/app/state/budget_row.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/app/theme/entity_visuals.dart';
+import 'package:gastegi/app/widgets/budget_alert_badge.dart';
 import 'package:gastegi/core/utils/formatters.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/screen.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
 import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/color_dot.dart';
+import 'package:gastegi/core/widgets/content_width.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
 import 'package:gastegi/core/widgets/primary_button.dart';
+import 'package:gastegi/core/widgets/tap_target.dart';
 import 'package:gastegi/features/categories/domain/entities/category.dart';
 import 'package:go_router/go_router.dart';
 
 /// Inicio: total del mes, comparación con el mes anterior, dona por categoría,
 /// tendencia diaria y últimos 6 meses.
 class HomePage extends ConsumerWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.onOpenMonth});
+
+  /// Abre los gastos de un mes. Lo pone el router: el historial es de otra
+  /// funcionalidad, y esta no puede importar su estado.
+  final ValueChanged<DateTime> onOpenMonth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,336 +46,448 @@ class HomePage extends ConsumerWidget {
     final l10n = context.l10n;
     final dates = context.dates;
     final money = context.money;
-    final monthAbbr = dates.monthAbbr(state.monthAnchor).toLowerCase();
-    final monthName = dates.monthName(state.monthAnchor);
-    final prevMonthName = dates.monthName(state.prevMonthAnchor);
+    // El más pasado primero.
+    final alerts = state.budgetAlerts;
+    final monthAbbr = dates.monthAbbrInline(state.monthAnchor);
+    final monthName = dates.monthInline(state.monthAnchor);
+    final prevMonthName = dates.monthInline(state.prevMonthAnchor);
 
-    return SingleChildScrollView(
-      padding: AppSpacing.page,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16.r,
+    final (topDay, topAmount) = state.topDay;
+    final summary = <Widget>[
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Kicker(dates.monthTitle(state.monthAnchor), size: 11),
+          SizedBox(height: 4.r),
+          Row(
+            // Alineación por abajo y no por línea base: un `FittedBox` no
+            // expone la suya, y con `baseline` el `Row` se cae.
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: 8.r,
             children: [
-              Kicker(dates.monthTitle(state.monthAnchor), size: 11),
-              SizedBox(height: 4.r),
-              Row(
-                // Alineación por abajo y no por línea base: un `FittedBox` no
-                // expone la suya, y con `baseline` el `Row` se cae.
-                crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 8.r,
-                children: [
-                  // Con moneda y decimales, la cifra más larga no cabe
-                  // al lado del texto: mejor encogerlo que desbordar.
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        money.format(total),
-                        style: AppTextStyles.hero(AppFontSize.displayLg),
-                      ),
-                    ),
+              // Con moneda y decimales, la cifra más larga no cabe
+              // al lado del texto: mejor encogerlo que desbordar.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    money.format(total),
+                    style: AppTextStyles.hero(AppFontSize.displayLg),
                   ),
-                  Flexible(
-                    child: Text(
-                      l10n.homeSpentThisMonth,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: AppFontSize.bodySm,
-                        color: AppColors.neutral500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              // Sin mes anterior con datos no hay nada que comparar, y las
-              // fracciones saldrían 0/0.
-              if (state.canCompare) ...[
-                SizedBox(height: 12.r),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 5.r,
-                  children: [
-                    // Sin pista: las dos tiras se leen una contra otra, y un
-                    // fondo común las igualaría.
-                    MeterBar(
-                      fraction: state.cmpNowFrac,
-                      color: AppColors.accent,
-                      height: 8,
-                      track: false,
-                    ),
-                    MeterBar(
-                      fraction: state.cmpPrevFrac,
-                      color: AppColors.neutral800,
-                      height: 8,
-                      track: false,
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            l10n.homeMonthComparison(
-                              monthName,
-                              money.format(total),
-                              prevMonthName,
-                              money.format(state.prevTotal),
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: AppFontSize.caption,
-                              color: AppColors.neutral500,
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            l10n.homeDeltaVsPrevMonth(
-                              money.signedPercent(state.deltaFraction),
-                              prevMonthName.toLowerCase(),
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: AppFontSize.caption,
-                              color: AppColors.accent300,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
-              ],
-            ],
-          ),
-          if (total <= 0)
-            AppCard(
-              gap: 10,
-              children: [
-                Kicker(l10n.homeNoExpensesKicker),
-                Text(
-                  state.hasNoExpensesAtAll
-                      ? l10n.homeNeverAnyExpense
-                      : l10n.homeNoExpensesInMonth(monthName.toLowerCase()),
+              ),
+              Flexible(
+                child: Text(
+                  l10n.homeSpentThisMonth,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: AppFontSize.bodySm,
                     color: AppColors.neutral500,
                   ),
                 ),
-                PrimaryButton(
-                  label: l10n.homeRegisterFirst,
-                  onTap: () => context.push(RouteNames.addExpense),
-                ),
-              ],
-            )
-          else ...[
-            AppCard(
-              gap: 10,
+              ),
+            ],
+          ),
+          // Sin mes anterior con datos no hay nada que comparar, y las
+          // fracciones saldrían 0/0.
+          if (state.canCompare) ...[
+            SizedBox(height: 12.r),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 5.r,
               children: [
-                Kicker(l10n.homeByCategory),
-                // La fila se mide una vez y sirve para la dona y para todas
-                // las filas de la leyenda.
-                LayoutBuilder(
-                  builder: (context, fila) {
-                    // La dona pide lo suyo y la leyenda se queda con el resto.
-                    //
-                    // Antes las dos iban a `flex: 1`: la fila se partía por la
-                    // mitad, la dona gastaba sus 128 y lo que le sobraba de su
-                    // mitad no volvía a la leyenda —`mainAxisAlignment` es
-                    // `start`, así que se quedaba muerto al final—. Eran unos
-                    // 30 dp en un móvil de 390 y más de 200 en apaisado, justo
-                    // mientras los nombres se cortaban.
-                    //
-                    // El tope del 40 % conserva la red del `FittedBox`: en el
-                    // catálogo de pantallas la dona no se acerca, pero un
-                    // `SizedBox` a secas desbordaría el día que el diseño
-                    // cambie.
-                    final donut = math.min(128.r, fila.maxWidth * 0.4);
-                    final legend = fila.maxWidth - donut - 16.r;
-
-                    final labelStyle = DefaultTextStyle.of(
-                      context,
-                    ).style.merge(TextStyle(fontSize: AppFontSize.label));
-                    final scaler = MediaQuery.textScalerOf(context);
-                    final direction = Directionality.of(context);
-
-                    // Lo que ocupan el punto, los tres huecos y el porcentaje;
-                    // el resto se lo reparten el nombre y el importe.
-                    final fixed = 8.r + 21.r + 30.r;
-                    final shared = math.max(0.0, legend - fixed);
-                    // El nombre coge lo que pide el más largo, no una fracción
-                    // fija, y con un tope para que un nombre inventado muy
-                    // largo no ahogue la cifra. Por debajo del tope, lo que el
-                    // nombre no necesita se lo queda el importe.
-                    //
-                    // El tope pasa de la mitad porque los dos no degradan
-                    // igual: al importe le queda el `FittedBox`, que lo encoge
-                    // y lo sigue enseñando entero, y al nombre solo la
-                    // elisión, que se come letras. Con la mitad justa
-                    // «Transporte» se quedaba a 0,2 dp de caber.
-                    //
-                    // Se mide con el estilo que se pinta, familia incluida:
-                    // los estilos de la app no la llevan —la pone el tema— y
-                    // medir con uno suelto mide con la del sistema, que es más
-                    // estrecha. Ver `text_measure.dart`.
-                    final nameWidth = math.min(
-                      state.categories.fold(
-                        0.0,
-                        (w, c) => math.max(
-                          w,
-                          textWidth(
-                            c.name,
-                            style: labelStyle,
-                            scaler: scaler,
-                            direction: direction,
-                          ),
-                        ),
-                      ),
-                      shared * 0.55,
-                    );
-
-                    return Row(
-                      spacing: 16.r,
-                      children: [
-                        _CategoryDonut(
-                          diameter: donut,
-                          segments: [
-                            for (final c in state.categories)
-                              if ((catTotals[c.id] ?? 0) > 0)
-                                (c, catTotals[c.id]!),
-                          ],
-                          total: total,
-                          centerTitle: money.format(total),
-                          centerSubtitle: l10n.homeThisMonth,
-                        ),
-                        Expanded(
-                          child: Column(
-                            spacing: 7.r,
-                            children: [
-                              for (final c in state.categories)
-                                InkWell(
-                                  onTap: () => context.go(
-                                    RouteNames.categoryDetailOf(c.id),
-                                  ),
-                                  child: Row(
-                                    spacing: 7.r,
-                                    children: [
-                                      ColorDot(c.color),
-                                      SizedBox(
-                                        width: nameWidth,
-                                        // La elisión solo entra cuando el
-                                        // nombre topa con la mitad.
-                                        child: Text(
-                                          c.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: AppFontSize.label,
-                                          ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerRight,
-                                          child: Text(
-                                            money.format(catTotals[c.id] ?? 0),
-                                            maxLines: 1,
-                                            style: TextStyle(
-                                              fontSize: AppFontSize.label,
-                                              color: AppColors.neutral400,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      // Ancho mínimo y no fijo: alinea la
-                                      // columna de porcentajes mientras caben,
-                                      // y la deja crecer cuando el tamaño de
-                                      // letra del sistema los hace más anchos.
-                                      ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          minWidth: 30.r,
-                                        ),
-                                        child: Text(
-                                          '${percentOf(catTotals[c.id] ?? 0, total)}%',
-                                          textAlign: TextAlign.right,
-                                          style: TextStyle(
-                                            fontSize: AppFontSize.label,
-                                            color: AppColors.neutral600,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                // Sin pista: las dos tiras se leen una contra otra, y un
+                // fondo común las igualaría.
+                MeterBar(
+                  fraction: state.cmpNowFrac,
+                  color: AppColors.accent,
+                  height: 8,
+                  track: false,
                 ),
-              ],
-            ),
-            AppCard(
-              gap: 8,
-              children: [
-                Kicker(l10n.homeDailyTrend),
-                _DailyTrend(
-                  series: [
-                    // Mismo orden y mismos colores que la leyenda de la dona y
-                    // que las barras de los meses.
-                    for (final c in state.categories)
-                      if ((catTotals[c.id] ?? 0) > 0)
-                        (state.dailyCatTotals[c.id]!, c.color),
-                  ],
-                  monthAbbr: monthAbbr,
+                MeterBar(
+                  fraction: state.cmpPrevFrac,
+                  color: AppColors.neutral800,
+                  height: 8,
+                  track: false,
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // En dos líneas si no cabe en una: el total del mes
+                // anterior se quedaba cortado por la mitad.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12.r,
+                  runSpacing: 2.r,
                   children: [
-                    Text(l10n.homeAxisDay(1, monthAbbr), style: _axisStyle()),
-                    Text(l10n.homeAxisDay(15, monthAbbr), style: _axisStyle()),
                     Text(
-                      l10n.homeAxisDay(state.daysInCurrentMonth, monthAbbr),
-                      style: _axisStyle(),
+                      l10n.homePrevPeriod(
+                        state.prevThrough.day,
+                        prevMonthName,
+                        money.format(state.prevTotal),
+                      ),
+                      style: TextStyle(
+                        fontSize: AppFontSize.caption,
+                        color: AppColors.neutral500,
+                      ),
+                    ),
+                    Text(
+                      l10n.homeDeltaVsPrevMonth(
+                        money.signedPercent(state.deltaFraction),
+                        prevMonthName,
+                      ),
+                      style: TextStyle(
+                        fontSize: AppFontSize.caption,
+                        color: AppColors.accent300,
+                      ),
                     ),
                   ],
                 ),
               ],
             ),
           ],
-          if (hasHistory)
-            AppCard(
-              gap: 8,
-              children: [
-                Kicker(l10n.homeLastSixMonths),
-                _MonthBars(
-                  bars: [
-                    for (final (mes, porCategoria) in state.monthCatTotals)
-                      (
-                        dates.monthAbbr(mes),
-                        // El orden de las categorías es el mismo en los seis
-                        // meses y el mismo que en la leyenda de la dona: es lo
-                        // que deja seguir un color de una barra a la
-                        // siguiente.
-                        [
-                          for (final c in state.categories)
-                            if ((porCategoria[c.id] ?? 0) > 0)
-                              (porCategoria[c.id]!, c.color),
-                        ],
+        ],
+      ),
+      if (alerts.isNotEmpty) _BudgetAlerts(rows: alerts),
+      if (total <= 0)
+        AppCard(
+          gap: 10,
+          children: [
+            Kicker(l10n.homeNoExpensesKicker),
+            Text(
+              state.hasNoExpensesAtAll
+                  ? l10n.homeNeverAnyExpense
+                  : l10n.homeNoExpensesInMonth(monthName),
+              style: TextStyle(
+                fontSize: AppFontSize.bodySm,
+                color: AppColors.neutral500,
+              ),
+            ),
+            PrimaryButton(
+              label: l10n.homeRegisterFirst,
+              onTap: () => context.push(RouteNames.addExpense),
+            ),
+          ],
+        )
+      else
+        AppCard(
+          gap: 10,
+          children: [
+            Kicker(l10n.homeByCategory),
+            // La fila se mide una vez y sirve para la dona y para todas
+            // las filas de la leyenda.
+            LayoutBuilder(
+              builder: (context, fila) {
+                // La dona pide lo suyo y la leyenda se queda con el resto.
+                //
+                // Antes las dos iban a `flex: 1`: la fila se partía por la
+                // mitad, la dona gastaba sus 128 y lo que le sobraba de su
+                // mitad no volvía a la leyenda —`mainAxisAlignment` es
+                // `start`, así que se quedaba muerto al final—. Eran unos
+                // 30 dp en un móvil de 390 y más de 200 en apaisado, justo
+                // mientras los nombres se cortaban.
+                //
+                // El tope del 40 % conserva la red del `FittedBox`: en el
+                // catálogo de pantallas la dona no se acerca, pero un
+                // `SizedBox` a secas desbordaría el día que el diseño
+                // cambie.
+                final donut = math.min(128.r, fila.maxWidth * 0.4);
+                final legend = fila.maxWidth - donut - 16.r;
+
+                final labelStyle = DefaultTextStyle.of(
+                  context,
+                ).style.merge(TextStyle(fontSize: AppFontSize.label));
+                final scaler = MediaQuery.textScalerOf(context);
+                final direction = Directionality.of(context);
+
+                // Lo que ocupan el punto, los tres huecos y el porcentaje;
+                // el resto se lo reparten el nombre y el importe.
+                final fixed = 8.r + 21.r + 30.r;
+                final shared = math.max(0.0, legend - fixed);
+                // El nombre coge lo que pide el más largo, no una fracción
+                // fija, y con un tope para que un nombre inventado muy
+                // largo no ahogue la cifra. Por debajo del tope, lo que el
+                // nombre no necesita se lo queda el importe.
+                //
+                // El tope pasa de la mitad porque los dos no degradan
+                // igual: al importe le queda el `FittedBox`, que lo encoge
+                // y lo sigue enseñando entero, y al nombre solo la
+                // elisión, que se come letras. Con la mitad justa
+                // «Transporte» se quedaba a 0,2 dp de caber.
+                //
+                // Se mide con el estilo que se pinta, familia incluida:
+                // los estilos de la app no la llevan —la pone el tema— y
+                // medir con uno suelto mide con la del sistema, que es más
+                // estrecha. Ver `text_measure.dart`.
+                final longestName = state.categories.fold(
+                  0.0,
+                  (w, c) => math.max(
+                    w,
+                    textWidth(
+                      c.name,
+                      style: labelStyle,
+                      scaler: scaler,
+                      direction: direction,
+                    ),
+                  ),
+                );
+                // Si el más largo no cabe al lado de la dona —texto grande
+                // en un móvil pequeño—, la leyenda baja y usa todo el
+                // ancho en vez de cortar los nombres.
+                final stacked = longestName > shared * 0.55;
+                final nameWidth = stacked
+                    ? math.min(longestName, (fila.maxWidth - fixed) * 0.55)
+                    : longestName;
+
+                // Para un lector de pantalla la leyenda dice lo mismo, y mejor.
+                final donutChart = ExcludeSemantics(
+                  child: _CategoryDonut(
+                    diameter: donut,
+                    segments: [
+                      for (final c in state.categories)
+                        if ((catTotals[c.id] ?? 0) > 0) (c, catTotals[c.id]!),
+                    ],
+                    total: total,
+                    centerTitle: money.format(total),
+                    centerSubtitle: l10n.homeThisMonth,
+                  ),
+                );
+                final legendRows = Column(
+                  children: [
+                    for (final c in state.categories)
+                      TapTarget(
+                        onTap: () =>
+                            context.go(RouteNames.categoryDetailOf(c.id)),
+                        child: Row(
+                          spacing: 7.r,
+                          children: [
+                            ColorDot(c.color),
+                            SizedBox(
+                              width: nameWidth,
+                              // La elisión solo entra cuando el
+                              // nombre topa con la mitad.
+                              child: Text(
+                                c.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: AppFontSize.label),
+                              ),
+                            ),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  money.format(catTotals[c.id] ?? 0),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: AppFontSize.label,
+                                    color: AppColors.neutral400,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Ancho mínimo y no fijo: alinea la
+                            // columna de porcentajes mientras caben,
+                            // y la deja crecer cuando el tamaño de
+                            // letra del sistema los hace más anchos.
+                            ConstrainedBox(
+                              constraints: BoxConstraints(minWidth: 30.r),
+                              child: Text(
+                                '${percentOf(catTotals[c.id] ?? 0, total)}%',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontSize: AppFontSize.label,
+                                  color: AppColors.neutral500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                   ],
+                );
+                return stacked
+                    ? Column(spacing: 16.r, children: [donutChart, legendRows])
+                    : Row(
+                        spacing: 16.r,
+                        children: [
+                          donutChart,
+                          Expanded(child: legendRows),
+                        ],
+                      );
+              },
+            ),
+          ],
+        ),
+    ];
+    final charts = <Widget>[
+      if (total > 0)
+        AppCard(
+          gap: 8,
+          children: [
+            Kicker(l10n.homeDailyTrend),
+            _ChartSummary(
+              label: l10n.homeTrendSummary(
+                dates.dayInline(topDay),
+                money.format(topAmount),
+              ),
+              child: _DailyTrend(
+                series: [
+                  // Mismo orden y mismos colores que la leyenda de la dona y
+                  // que las barras de los meses.
+                  for (final c in state.categories)
+                    if ((catTotals[c.id] ?? 0) > 0)
+                      (state.dailyCatTotals[c.id]!, c.color),
+                ],
+                monthAbbr: monthAbbr,
+                through: state.today.day,
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(l10n.homeAxisDay(1, monthAbbr), style: _axisStyle()),
+                Text(l10n.homeAxisDay(15, monthAbbr), style: _axisStyle()),
+                Text(
+                  l10n.homeAxisDay(state.daysInCurrentMonth, monthAbbr),
+                  style: _axisStyle(),
                 ),
               ],
             ),
-        ],
-      ),
+          ],
+        ),
+      if (hasHistory)
+        AppCard(
+          gap: 8,
+          children: [
+            Kicker(l10n.homeLastSixMonths),
+            _ChartSummary(
+              label: [
+                for (final (m, t) in state.monthTotals)
+                  l10n.chartPoint(dates.monthName(m), money.format(t)),
+              ].join(', '),
+              child: _MonthBars(
+                onTap: (i) => onOpenMonth(state.monthCatTotals[i].$1),
+                bars: [
+                  for (final (mes, porCategoria) in state.monthCatTotals)
+                    (
+                      dates.monthAbbr(mes),
+                      // El orden de las categorías es el mismo en los seis
+                      // meses y el mismo que en la leyenda de la dona: es lo
+                      // que deja seguir un color de una barra a la
+                      // siguiente.
+                      [
+                        for (final c in state.categories)
+                          if ((porCategoria[c.id] ?? 0) > 0)
+                            (porCategoria[c.id]!, c.color),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+    ];
+
+    Widget column(List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16.r,
+      children: children,
+    );
+    final twoColumns = isExpanded(context) && charts.isNotEmpty;
+    final page = SingleChildScrollView(
+      padding: AppSpacing.page,
+      child: twoColumns
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 24.r,
+              children: [
+                Expanded(child: column(summary)),
+                Expanded(child: column(charts)),
+              ],
+            )
+          : column([...summary, ...charts]),
+    );
+    // Sin gráficas que poner al lado, una sola columna vuelve a su tope.
+    return twoColumns ? page : ContentWidth(child: page);
+  }
+}
+
+/// Los presupuestos en alerta o excedidos, para enterarse sin ir a buscarlos.
+///
+/// Si ninguno avisa no se pinta: que todo va bien ya lo dice su ausencia.
+class _BudgetAlerts extends StatelessWidget {
+  const _BudgetAlerts({required this.rows});
+
+  final List<BudgetRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final money = context.money;
+    return AppCard(
+      gap: 4,
+      children: [
+        Kicker(l10n.budgetsTitle),
+        for (final row in rows)
+          TapTarget(
+            onTap: () =>
+                context.go(RouteNames.categoryDetailOf(row.category.id)),
+            child: Row(
+              spacing: 8.r,
+              children: [
+                ColorDot(row.category.color),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        row.category.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: AppFontSize.label),
+                      ),
+                      Text(
+                        row.over
+                            ? l10n.budgetsOverBy(
+                                money.format(row.spent - row.category.budget),
+                              )
+                            : l10n.budgetsRemaining(
+                                money.format(row.category.budget - row.spent),
+                                (row.ratio * 100).round(),
+                              ),
+                        style: TextStyle(
+                          fontSize: AppFontSize.caption,
+                          color: AppColors.neutral400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                BudgetAlertBadge(row: row),
+              ],
+            ),
+          ),
+      ],
     );
   }
+}
+
+/// Una gráfica con su resumen en palabras. Lo de dentro se calla: son etiquetas
+/// de eje sueltas, que sin el dibujo no dicen nada.
+class _ChartSummary extends StatelessWidget {
+  const _ChartSummary({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: label,
+    child: ExcludeSemantics(child: child),
+  );
 }
 
 /// Dona de categorías, con el total en el hueco.
@@ -601,7 +721,10 @@ class _CategoryDonutState extends State<_CategoryDonut> {
 /// eje y no en fracciones, así que se despejan aquí a partir del ancho que da
 /// el `LayoutBuilder` y del alto medido de la etiqueta.
 class _MonthBars extends StatefulWidget {
-  const _MonthBars({required this.bars});
+  const _MonthBars({required this.bars, required this.onTap});
+
+  /// Recibe el índice de la barra.
+  final ValueChanged<int> onTap;
 
   /// Pares (etiqueta del mes, tramos). Cada tramo es un par (importe, color) y
   /// solo vienen las categorías con gasto ese mes.
@@ -652,8 +775,9 @@ class _MonthBarsState extends State<_MonthBars> {
     );
     // Lo que le queda al lienzo cuando la etiqueta se lleva lo suyo.
     final plot = height - labelHeight;
-    // La barra más alta nunca puede invadir la banda de la etiqueta.
-    final maxBar = math.min(78.r, plot);
+    // La barra más alta nunca puede invadir la banda de la etiqueta
+    // ni el sitio de su importe.
+    final maxBar = math.min(78.r, plot - labelHeight - 2.r);
     final totales = [
       for (final (_, tramos) in widget.bars)
         tramos.fold(0.0, (a, t) => a + t.$1),
@@ -667,7 +791,7 @@ class _MonthBarsState extends State<_MonthBars> {
     // mes sin gastos se sigue viendo y el mínimo no sale de la nada.
     final minBar = 2 * AppRadius.sm * maxY / plot;
 
-    return SizedBox(
+    final chart = SizedBox(
       height: height,
       child: LayoutBuilder(
         builder: (context, caja) => BarChart(
@@ -700,6 +824,14 @@ class _MonthBarsState extends State<_MonthBars> {
               ),
             ),
             barTouchData: BarTouchData(
+              // Al soltar y no al pulsar: mientras el dedo está puesto se lee el
+              // importe en el globo. Un mes sin gastos no tiene nada que abrir.
+              touchCallback: (event, response) {
+                final i = response?.spot?.touchedBarGroupIndex;
+                if (event is FlTapUpEvent && i != null && totales[i] > 0) {
+                  widget.onTap(i);
+                }
+              },
               touchTooltipData: BarTouchTooltipData(
                 getTooltipColor: (_) => AppColors.neutral900,
                 tooltipBorder: const BorderSide(color: AppColors.divider),
@@ -771,6 +903,55 @@ class _MonthBarsState extends State<_MonthBars> {
         ),
       ),
     );
+
+    // El importe de cada mes, encima de su barra. Va superpuesto porque los
+    // títulos de `fl_chart` solo saben ponerse en los bordes; reparte el ancho
+    // en los mismos huecos iguales que `spaceAround`.
+    return Stack(
+      children: [
+        chart,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Row(
+              children: [
+                for (final total in totales)
+                  Expanded(
+                    child: AnimatedPadding(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      padding: EdgeInsets.only(
+                        left: 2.r,
+                        right: 2.r,
+                        bottom:
+                            labelHeight +
+                            2.r +
+                            (_entrado ? math.max(minBar, total) : minBar) *
+                                plot /
+                                maxY,
+                      ),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: total <= 0
+                            ? null
+                            : FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  money.formatWhole(total),
+                                  maxLines: 1,
+                                  style: labelStyle.copyWith(
+                                    color: AppColors.neutral400,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -788,7 +969,11 @@ class _MonthBarsState extends State<_MonthBars> {
 /// mantiene el lienzo a todo el alto: `fl_chart` reparte los valores sobre lo
 /// que le queda, así que cualquier margen se lo come a la línea.
 class _DailyTrend extends StatefulWidget {
-  const _DailyTrend({required this.series, required this.monthAbbr});
+  const _DailyTrend({
+    required this.series,
+    required this.monthAbbr,
+    required this.through,
+  });
 
   /// Opacidad del relleno de cada banda.
   ///
@@ -802,6 +987,10 @@ class _DailyTrend extends StatefulWidget {
   /// importes por día (índice 0 = día 1) y su color.
   final List<(List<double>, Color)> series;
   final String monthAbbr;
+
+  /// Último día que se dibuja: hoy. El eje sigue siendo el mes entero, pero
+  /// llevar la línea a cero hasta fin de mes decía que ya no se gastó más.
+  final int through;
 
   @override
   State<_DailyTrend> createState() => _DailyTrendState();
@@ -834,6 +1023,7 @@ class _DailyTrendState extends State<_DailyTrend> {
 
     final l10n = context.l10n;
     final money = context.money;
+    final dibujados = math.min(widget.through, dias);
 
     // Acumulado por categoría: la serie k lleva la suma de las k+1 primeras.
     final acumulado = <List<double>>[];
@@ -904,12 +1094,13 @@ class _DailyTrendState extends State<_DailyTrend> {
               for (final (i, serie) in acumulado.indexed)
                 LineChartBarData(
                   spots: [
-                    for (var d = 0; d < dias; d++)
+                    for (var d = 0; d < dibujados; d++)
                       FlSpot(d.toDouble(), _entrado ? serie[d] : 0),
                   ],
                   color: widget.series[i].$2,
                   barWidth: stroke,
-                  dotData: const FlDotData(show: false),
+                  // El día 1 no hay recta que trazar, solo un punto.
+                  dotData: FlDotData(show: dibujados == 1),
                   // Solo la de abajo rellena contra el eje; de ahí para arriba
                   // lo hacen las bandas de `betweenBarsData`.
                   belowBarData: i == 0
@@ -948,4 +1139,4 @@ class _DailyTrendState extends State<_DailyTrend> {
 /// Una función y no una constante de nivel superior: `AppFontSize` necesita la
 /// pantalla ya medida, y un `final` aquí se evaluaría al importar el archivo.
 TextStyle _axisStyle() =>
-    TextStyle(fontSize: AppFontSize.micro, color: AppColors.neutral600);
+    TextStyle(fontSize: AppFontSize.micro, color: AppColors.neutral500);

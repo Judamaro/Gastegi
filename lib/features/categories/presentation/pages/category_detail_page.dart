@@ -6,30 +6,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/router/route_names.dart';
 import 'package:gastegi/app/state/app_data_notifier.dart';
+import 'package:gastegi/app/state/expense_actions_notifier.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_icons.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
 import 'package:gastegi/app/theme/entity_visuals.dart';
+import 'package:gastegi/app/widgets/budget_alert_badge.dart';
+import 'package:gastegi/app/widgets/expense_row.dart';
 import 'package:gastegi/core/utils/formatters.dart';
 import 'package:gastegi/core/utils/l10n_context.dart';
 import 'package:gastegi/core/utils/screen.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
-import 'package:gastegi/core/widgets/amount_tile.dart';
 import 'package:gastegi/core/widgets/app_card.dart';
 import 'package:gastegi/core/widgets/app_icon_button.dart';
 import 'package:gastegi/core/widgets/color_dot.dart';
 import 'package:gastegi/core/widgets/kicker.dart';
 import 'package:gastegi/core/widgets/meter_bar.dart';
+import 'package:gastegi/core/widgets/secondary_button.dart';
 import 'package:gastegi/features/categories/presentation/providers/category_detail_providers.dart';
+import 'package:gastegi/features/categories/presentation/providers/category_form_notifier.dart';
 import 'package:go_router/go_router.dart';
 
 /// Detalle de una categoría: total, presupuesto, barras semanales y gastos.
 class CategoryDetailPage extends ConsumerWidget {
-  const CategoryDetailPage({super.key, required this.categoryId});
+  const CategoryDetailPage({
+    super.key,
+    required this.categoryId,
+    required this.parent,
+  });
 
   /// Llega por la ruta.
   final String categoryId;
+
+  /// La ruta de la que cuelga y a la que se vuelve: Inicio o Presupuestos.
+  final String parent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,24 +49,30 @@ class CategoryDetailPage extends ConsumerWidget {
     // La categoría puede haber desaparecido bajo los pies de la pantalla:
     // borrada desde Presupuestos mientras su detalle seguía vivo en la otra
     // rama del shell. Hay que salir, no quedarse en blanco: el botón de volver
-    // es parte de esta página, así que un hueco vacío deja la pestaña de
-    // Inicio sin salida. Renombrarla ya no la hace desaparecer: la ruta guarda
+    // es parte de esta página, así que un hueco vacío deja la pestaña sin
+    // salida. Renombrarla ya no la hace desaparecer: la ruta guarda
     // el id.
     if (cat == null) {
       // Después del frame: `go` durante el `build` reentra en el router.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) context.go(RouteNames.home);
+        if (context.mounted) context.go(parent);
       });
       return const SizedBox.shrink();
     }
 
     final state = ref.watch(appDataProvider);
     final catTotal = ref.watch(categoryTotalProvider(categoryId));
-    final expenses = ref.watch(categoryExpensesProvider(categoryId));
+    final rows = withDeleted(
+      ref.watch(categoryExpensesProvider(categoryId)),
+      ref.watch(expenseActionsProvider(categoryId).select((s) => s.deleted)),
+    );
+    final budget = state.budgetRows.firstWhere(
+      (r) => r.category.id == categoryId,
+    );
     final l10n = context.l10n;
     final dates = context.dates;
     final money = context.money;
-    final monthName = dates.monthName(state.monthAnchor);
+    final monthName = dates.monthInline(state.monthAnchor);
 
     return SingleChildScrollView(
       padding: AppSpacing.page,
@@ -68,7 +85,9 @@ class CategoryDetailPage extends ConsumerWidget {
             children: [
               AppIconButton(
                 icon: AppIcons.caretLeft,
-                onTap: () => context.go(RouteNames.home),
+                label: l10n.commonBack,
+                alignment: Alignment.centerLeft,
+                onTap: () => context.go(parent),
               ),
               Expanded(
                 child: Text(
@@ -80,6 +99,15 @@ class CategoryDetailPage extends ConsumerWidget {
                 ),
               ),
               ColorDot(cat.color, size: 12),
+              // El formulario vive en Presupuestos, así que se abre allí en vez
+              // de tener otro aquí.
+              SecondaryButton(
+                label: l10n.commonEdit,
+                onTap: () {
+                  context.go(RouteNames.budgets);
+                  ref.read(categoryFormProvider.notifier).open(cat);
+                },
+              ),
             ],
           ),
           Column(
@@ -106,9 +134,10 @@ class CategoryDetailPage extends ConsumerWidget {
                   Flexible(
                     child: Text(
                       l10n.categoryShareOfTotal(
-                        monthName.toLowerCase(),
+                        monthName,
                         percentOf(catTotal, state.total),
                       ),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: AppFontSize.bodySm,
@@ -123,19 +152,29 @@ class CategoryDetailPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 4.r,
                 children: [
-                  MeterBar(
-                    fraction: cat.budget > 0 ? catTotal / cat.budget : 0,
-                    color: cat.color,
-                  ),
-                  Text(
-                    l10n.categoryBudgetLine(
-                      money.format(catTotal),
-                      money.format(cat.budget),
-                    ),
-                    style: TextStyle(
-                      fontSize: AppFontSize.caption,
-                      color: AppColors.neutral500,
-                    ),
+                  // Sin presupuesto no hay nada que medir: la barra vacía se
+                  // leería como «no has gastado».
+                  if (cat.budget > 0)
+                    MeterBar(fraction: budget.ratio, color: budget.barColor),
+                  Row(
+                    spacing: 8.r,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          cat.budget > 0
+                              ? l10n.categoryBudgetLine(
+                                  money.format(catTotal),
+                                  money.format(cat.budget),
+                                )
+                              : l10n.budgetsNoBudget,
+                          style: TextStyle(
+                            fontSize: AppFontSize.caption,
+                            color: AppColors.neutral500,
+                          ),
+                        ),
+                      ),
+                      if (budget.alert) BudgetAlertBadge(row: budget),
+                    ],
                   ),
                 ],
               ),
@@ -145,42 +184,54 @@ class CategoryDetailPage extends ConsumerWidget {
             gap: 8,
             children: [
               Kicker(l10n.categoryByWeek),
-              _WeekBars(
-                bars: [
-                  for (final (i, value)
-                      in ref.watch(categoryWeeksProvider(categoryId)).indexed)
-                    (l10n.categoryWeekLabel(i + 1), value),
-                ],
-                color: cat.color,
+              Semantics(
+                container: true,
+                label: [
+                  for (final (from, to, value) in ref.watch(
+                    categoryWeeksProvider(categoryId),
+                  ))
+                    l10n.chartPoint(
+                      l10n.categoryWeekLabel(from, to),
+                      money.format(value),
+                    ),
+                ].join(', '),
+                child: ExcludeSemantics(
+                  child: _WeekBars(
+                    bars: [
+                      for (final (from, to, value) in ref.watch(
+                        categoryWeeksProvider(categoryId),
+                      ))
+                        (l10n.categoryWeekLabel(from, to), value),
+                    ],
+                    color: cat.color,
+                  ),
+                ),
               ),
             ],
           ),
-          if (expenses.isEmpty)
+          if (rows.isEmpty)
             Padding(
               padding: EdgeInsets.symmetric(vertical: 16.r),
               child: Text(
-                l10n.categoryNoExpenses(
-                  cat.name.toLowerCase(),
-                  monthName.toLowerCase(),
-                ),
+                l10n.categoryNoExpenses(cat.name.toLowerCase(), monthName),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: AppFontSize.bodySm,
-                  color: AppColors.neutral600,
+                  color: AppColors.neutral500,
                 ),
               ),
             )
           else
             Column(
               children: [
-                for (final e in expenses)
-                  AmountTile(
-                    title: e.desc,
+                for (final e in rows)
+                  ExpenseRow(
+                    scope: categoryId,
+                    expense: e,
                     subtitle: l10n.categoryExpenseSubtitle(
                       dates.dayLabelShort(e.date, state.today),
                       e.accountName ?? l10n.commonNoAccount,
                     ),
-                    amount: money.formatSigned(-e.val),
                   ),
               ],
             ),
@@ -252,8 +303,7 @@ class _WeekBarsState extends State<_WeekBars> {
     // Suelo de 1: una semana sin gastos dividiría entre cero.
     final max = widget.bars.fold(1.0, (m, b) => math.max(m, b.$2));
     final maxY = max * plot / maxBar;
-    // `fl_chart` no dibuja una barra de valor cero y estira a `2·radio` la que
-    // no lo es. Este suelo es ese mismo alto en unidades del eje.
+    // `fl_chart` estira a `2·radio` cualquier barra que no valga cero. Este suelo es ese mismo alto en unidades del eje.
     final minBar = 2 * AppRadius.sm * maxY / plot;
 
     return SizedBox(
@@ -318,7 +368,11 @@ class _WeekBarsState extends State<_WeekBars> {
                   x: i,
                   barRods: [
                     BarChartRodData(
-                      toY: _entrado
+                      // Sin gasto no hay barra: un resto del color de la
+                      // categoría se leía como un gasto pequeño.
+                      toY: widget.bars[i].$2 <= 0
+                          ? 0
+                          : _entrado
                           ? math.max(minBar, widget.bars[i].$2)
                           : minBar,
                       color: widget.color,

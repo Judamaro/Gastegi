@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gastegi/app/app.dart';
 import 'package:gastegi/app/router/app_router.dart';
 import 'package:gastegi/app/router/route_names.dart';
+import 'package:gastegi/app/theme/entity_visuals.dart';
 import 'package:gastegi/core/utils/text_measure.dart';
 import 'package:gastegi/features/accounts/data/repositories/account_repository_impl.dart';
 import 'package:gastegi/features/categories/presentation/pages/category_detail_page.dart';
 import 'package:gastegi/features/expenses/data/repositories/expense_repository_impl.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../../helpers/test_db.dart';
@@ -24,7 +24,6 @@ import '../../../helpers/test_db.dart';
 void main() {
   setUpAll(() async {
     await initTestLocale();
-    GoogleFonts.config.allowRuntimeFetching = false;
   });
 
   late Database db;
@@ -234,7 +233,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final grupos = tester.widget<BarChart>(findMonthBars()).data.barGroups;
-    Color colorDe(int indice) => Color(cats[indice]['color']! as int);
+    Color colorDe(int indice) =>
+        legibleCategoryColor(Color(cats[indice]['color']! as int));
 
     // El mes en curso: dos tramos, en el orden de `state.categories`, que es el
     // mismo de la leyenda de la dona.
@@ -248,6 +248,18 @@ void main() {
     // El mes anterior solo tuvo gasto de la segunda categoría.
     final anterior = grupos[grupos.length - 2].barRods.single.rodStackItems;
     expect(anterior.map((t) => t.color), [colorDe(1)]);
+
+    // Cada mes con gasto lleva su importe encima, y centrado en su barra.
+    final barras = tester.getRect(findMonthBars());
+    for (final (texto, indice) in [('90', 4), ('160', 5)]) {
+      final rotulo = find.textContaining(RegExp('^$texto\\s€\$'));
+      expect(rotulo, findsOneWidget);
+      expect(
+        tester.getCenter(rotulo).dx,
+        closeTo(barras.left + barras.width * (indice + 0.5) / 6, 1),
+      );
+    }
+    expect(find.textContaining(RegExp('^0\\s€\$')), findsNothing);
 
     // Y los meses sin gasto no tienen tramos: los tapa el color de reposo.
     expect(grupos.first.barRods.single.rodStackItems, isEmpty);
@@ -302,7 +314,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final datos = tester.widget<LineChart>(find.byType(LineChart)).data;
-    Color colorDe(int indice) => Color(cats[indice]['color']! as int);
+    Color colorDe(int indice) =>
+        legibleCategoryColor(Color(cats[indice]['color']! as int));
 
     // Una línea por categoría con gasto, en el orden de la leyenda.
     expect(datos.lineBarsData.map((l) => l.color), [colorDe(0), colorDe(1)]);
@@ -321,6 +334,9 @@ void main() {
     expect(arriba[11].y, 160);
     expect(abajo[2].y, 0);
     expect(arriba[2].y, 25);
+    // Hasta hoy, aunque el eje siga siendo el mes entero.
+    expect(arriba, hasLength(testNow.day));
+    expect(datos.maxX, 30);
     // Nunca puede cruzarse una banda con la de debajo.
     for (var d = 0; d < abajo.length; d++) {
       expect(
@@ -358,6 +374,8 @@ void main() {
 
     // `getTooltipItem` indexa la lista de barras por el índice del grupo, y se
     // ejecuta al pintar el globo: un desfase solo falla cuando alguien toca.
+    await tester.ensureVisible(findMonthBars());
+    await tester.pumpAndSettle();
     final barras = tester.getRect(findMonthBars());
     final ancho = barras.width / 6;
     for (var i = 0; i < 6; i++) {
@@ -369,6 +387,37 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'barra $i');
+      // Solo el mes en curso tiene gastos, y es el único que lleva a algo.
+      expect(
+        find.text('Compra').evaluate().length,
+        i == 5 ? 1 : 0,
+        reason: 'barra $i',
+      );
     }
+    expect(find.text('Agosto 2026'), findsOneWidget);
+  });
+
+  testWidgets('la barra de un mes cerrado abre ese mes', (tester) async {
+    final id = (await db.query('categories', limit: 1)).single['id']! as String;
+    await ExpenseRepositoryImpl(db).create(
+      date: DateTime(2026, 7, 3),
+      description: 'De julio',
+      categoryId: id,
+      accountId: null,
+      amount: 100,
+    );
+    await pumpHome(tester);
+    await tester.ensureVisible(findMonthBars());
+    await tester.pumpAndSettle();
+    final barras = tester.getRect(findMonthBars());
+    await tester.tapAt(
+      Offset(
+        barras.left + barras.width / 6 * 4.5,
+        barras.bottom - barras.height * 0.2,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Julio 2026'), findsOneWidget);
+    expect(find.text('De julio'), findsOneWidget);
   });
 }

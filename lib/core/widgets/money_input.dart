@@ -13,11 +13,15 @@ class MoneyInput extends StatelessWidget {
     super.key,
     required this.hint,
     required this.onChanged,
+    this.label,
     this.initialValue,
     this.allowNegative = false,
   });
 
   final String hint;
+
+  /// Ver [AppInput.label].
+  final String? label;
 
   /// Recibe el importe canónico, no el texto del campo.
   final ValueChanged<String> onChanged;
@@ -34,6 +38,7 @@ class MoneyInput extends StatelessWidget {
     final money = context.money;
     return AppInput(
       hint: hint,
+      label: label,
       initialValue: initialValue == null
           ? null
           : money.typedNumber(initialValue!),

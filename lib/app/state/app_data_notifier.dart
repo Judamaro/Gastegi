@@ -35,14 +35,29 @@ class AppDataNotifier extends Notifier<AppData> {
     final accountRepo = ref.read(accountRepositoryProvider);
     final expenseRepo = ref.read(expenseRepositoryProvider);
 
+    final accounts = await accountRepo.all(includeArchived: true);
+
     state = AppData(
       categories: await categoryRepo.all(),
-      accounts: await accountRepo.all(),
+      accounts: [
+        for (final a in accounts)
+          if (!a.archived) a,
+      ],
+      archivedAccounts: [
+        for (final a in accounts)
+          if (a.archived) a,
+      ],
       window: await expenseRepo.since(windowStart),
       monthlySums: await expenseRepo.monthlyTotalsByCategory(
         from: addMonths(monthAnchor, -AppData.monthsBack),
       ),
+      prevTotal: await expenseRepo.totalBetween(
+        addMonths(monthAnchor, -1),
+        sameDayPrevMonth(today),
+      ),
       expenseCount: await expenseRepo.count(),
+      firstExpenseDate: await expenseRepo.firstDate(),
+      lastAccountId: await expenseRepo.lastAccountId(),
       today: today,
       monthAnchor: monthAnchor,
     );

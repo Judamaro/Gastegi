@@ -10,7 +10,6 @@ import 'package:gastegi/features/accounts/data/repositories/account_repository_i
 import 'package:gastegi/features/categories/presentation/pages/budgets_page.dart';
 import 'package:gastegi/features/categories/presentation/widgets/budget_card.dart';
 import 'package:gastegi/features/expenses/data/repositories/expense_repository_impl.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'helpers/test_db.dart';
@@ -26,7 +25,6 @@ import 'helpers/test_db.dart';
 void main() {
   setUpAll(() async {
     await initTestLocale();
-    GoogleFonts.config.allowRuntimeFetching = false;
   });
 
   late Database db;
@@ -40,6 +38,7 @@ void main() {
     ('móvil grande', Size(430, 932)),
     ('apaisado', Size(844, 390)),
     ('tableta', Size(768, 1024)),
+    ('tableta apaisada', Size(1280, 800)),
   ];
 
   // 1.0 y el tope que aplica la app. El par más exigente no es la tableta sino
@@ -98,7 +97,7 @@ void main() {
 
         // El formulario de categoría no se ve hasta que se abre, y es el
         // layout nuevo más apretado: dos `Wrap` —el de color ocupa varias
-        // filas, son 31 muestras— y un campo de importe.
+        // filas, son doce muestras— y un campo de importe.
         await tester.tap(find.text('Presupuesto').last);
         await tester.pumpAndSettle();
         await tester.tap(

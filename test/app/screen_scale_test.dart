@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gastegi/app/app.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers/test_db.dart';
@@ -16,7 +15,6 @@ import '../helpers/test_db.dart';
 void main() {
   setUpAll(() async {
     await initTestLocale();
-    GoogleFonts.config.allowRuntimeFetching = false;
   });
 
   late Database db;

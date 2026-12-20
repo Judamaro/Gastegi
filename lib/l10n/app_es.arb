@@ -12,6 +12,10 @@
   "commonCancel": "Cancelar",
   "commonSave": "Guardar",
   "commonDelete": "Eliminar",
+  "commonClose": "Cerrar",
+  "commonBack": "Volver",
+  "commonEdit": "Editar",
+  "commonUndo": "Deshacer",
   "commonArchive": "Archivar",
   "commonAll": "Todas",
   "commonToday": "Hoy",
@@ -59,6 +63,11 @@
       "amount": { "type": "String" }
     }
   },
+  "chartPoint": "{label}: {amount}",
+  "@chartPoint": {
+    "description": "Una barra leída en voz alta: Julio: 1.342,50 €.",
+    "placeholders": { "label": { "type": "String" }, "amount": { "type": "String" } }
+  },
   "chartCategoryShare": "{category} · {percent}%",
   "@chartCategoryShare": {
     "description": "Pie del centro de la dona mientras se toca un sector: sustituye a «este mes» y dice de qué categoría es el importe y cuánto pesa.",
@@ -79,14 +88,19 @@
   "homeRegisterFirst": "Registrar el primero",
   "homeByCategory": "Por categoría",
   "homeDailyTrend": "Tendencia diaria",
+  "homeTrendSummary": "El día de más gasto fue el {date}: {amount}",
+  "@homeTrendSummary": {
+    "description": "La tendencia diaria, para lectores de pantalla.",
+    "placeholders": { "date": { "type": "String" }, "amount": { "type": "String" } }
+  },
   "homeLastSixMonths": "Últimos 6 meses",
-  "homeMonthComparison": "{month} {amount} · {prevMonth} {prevAmount}",
-  "@homeMonthComparison": {
+  "homePrevPeriod": "{day, plural, =1{El 1 de {month}} other{Del 1 al {day} de {month}}}: {amount}",
+  "@homePrevPeriod": {
+    "description": "Lo gastado en los mismos días del mes anterior: Del 1 al 12 de julio: 537,00 €.",
     "placeholders": {
+      "day": { "type": "int" },
       "month": { "type": "String" },
-      "amount": { "type": "String" },
-      "prevMonth": { "type": "String" },
-      "prevAmount": { "type": "String" }
+      "amount": { "type": "String" }
     }
   },
   "homeDeltaVsPrevMonth": "{delta} vs {prevMonth}",
@@ -104,11 +118,22 @@
 
   "historyTitle": "Historial",
   "historySearchHint": "Buscar gasto…",
-  "historyRangeMonth": "Todo el mes",
+  "historyPreviousMonth": "Mes anterior",
+  "historyNextMonth": "Mes siguiente",
+  "historyCount": "{count, plural, one{{count} gasto} other{{count} gastos}}",
+  "@historyCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "historyRangeLast15": "Últimos 15 días",
   "historyRangeLast7": "Últimos 7 días",
   "historyEmptyEver": "Todavía no hay gastos registrados",
-  "historyEmptyForFilters": "Sin resultados para esta búsqueda",
+  "historyEmptyForFilters": "Ningún gasto coincide con estos filtros.",
+  "historyEmptyMonth": "Sin gastos en {month}.",
+  "@historyEmptyMonth": {
+    "description": "Un mes ya cerrado: en él no cabe decir «aún».",
+    "placeholders": { "month": { "type": "String" } }
+  },
+  "historyClearFilters": "Quitar filtros",
   "historyExpenseSubtitle": "{category} · {account}",
   "@historyExpenseSubtitle": {
     "placeholders": {
@@ -117,6 +142,14 @@
     }
   },
 
+  "expenseDeleted": "Gasto eliminado",
+  "editExpenseTitle": "Editar gasto",
+  "editExpenseSave": "Guardar cambios",
+  "editExpenseInactiveAccount": "{name} (inactiva)",
+  "@editExpenseInactiveAccount": {
+    "description": "Cuenta archivada o eliminada que un gasto antiguo conserva.",
+    "placeholders": { "name": { "type": "String" } }
+  },
   "addExpenseTitle": "Nuevo gasto",
   "addExpenseCategory": "Categoría",
   "addExpenseAccount": "Cuenta",
@@ -125,6 +158,9 @@
   "addExpenseOtherDate": "Otra fecha…",
   "addExpenseDescriptionHint": "Descripción (opcional)",
   "addExpenseSave": "Guardar gasto",
+  "addExpenseMissingAmount": "Escribe un importe",
+  "addExpenseMissingCategory": "Elige una categoría",
+  "addExpenseMissingAccount": "Elige una cuenta",
 
   "accountsTitle": "Cuentas",
   "accountsTotalBalance": "Saldo total",
@@ -132,6 +168,17 @@
   "accountsEmptyBody": "Crea una cuenta para poder registrar gastos y ver tu saldo.",
   "accountsCreate": "Crear cuenta",
   "accountsTransfer": "Transferir entre cuentas",
+  "accountsArchived": "Archivadas ({count})",
+  "@accountsArchived": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "accountsArchivedNote": "No cuentan en el saldo total.",
+  "accountsRestore": "Restaurar",
+  "accountsRestoreNamed": "Restaurar {name}",
+  "@accountsRestoreNamed": {
+    "description": "Nombre del botón para lectores de pantalla.",
+    "placeholders": { "name": { "type": "String" } }
+  },
 
   "accountFormEditTitle": "Editar cuenta",
   "accountFormNewTitle": "Nueva cuenta",
@@ -145,6 +192,7 @@
   "accountFormAmountHint": "0",
   "accountFormEmptyName": "Ponle un nombre a la cuenta",
   "accountFormDuplicateName": "Ya tienes una cuenta con ese nombre",
+  "accountFormArchivedName": "Ya tienes una cuenta archivada con ese nombre. Puedes restaurarla al final de esta pantalla.",
 
   "accountIconMoney": "Efectivo",
   "accountIconCreditCard": "Tarjeta",
@@ -156,7 +204,7 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "deleteAccountConfirm": "¿Seguro que quieres eliminar esta cuenta?",
-  "deleteAccountWithExpenses": "{count, plural, one{Esta cuenta tiene {count} gasto.} other{Esta cuenta tiene {count} gastos.}} Si la eliminas, los gastos se conservan; si prefieres ocultarla sin perderla de vista, archívala.",
+  "deleteAccountWithExpenses": "{count, plural, one{Esta cuenta tiene {count} gasto.} other{Esta cuenta tiene {count} gastos.}} Si la eliminas, los gastos se conservan; si prefieres ocultarla, archívala: podrás restaurarla al final de esta pantalla.",
   "@deleteAccountWithExpenses": {
     "placeholders": { "count": { "type": "int" } }
   },
@@ -164,7 +212,7 @@
   "transferTitle": "Nueva transferencia",
   "transferFrom": "Desde",
   "transferTo": "Hacia",
-  "transferAmount": "Monto",
+  "transferAmount": "Importe",
   "transferSubmit": "Transferir",
 
   "budgetsTitle": "Presupuestos",
@@ -194,6 +242,7 @@
       "percent": { "type": "int" }
     }
   },
+  "budgetsNoBudget": "Sin presupuesto",
   "budgetsAlertOver": "Excedido",
   "budgetsAlertNear": "Alerta",
   "budgetsCreate": "Crear categoría",
@@ -202,10 +251,25 @@
 
   "categoryFormNewTitle": "Nueva categoría",
   "categoryFormEditTitle": "Editar categoría",
+  "categorySeeExpenses": "Ver gastos",
   "categoryFormName": "Nombre",
   "categoryFormNameHint": "Viajes",
   "categoryFormIcon": "Icono",
   "categoryFormColor": "Color",
+  "categoryColorOption": "{color}, {number} de {total}",
+  "@categoryColorOption": {
+    "description": "Nombre de una muestra de color para lectores de pantalla: Verde, 11 de 31.",
+    "placeholders": { "color": { "type": "String" }, "number": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "colorRed": "Rojo",
+  "colorOrange": "Naranja",
+  "colorYellow": "Amarillo",
+  "colorGreen": "Verde",
+  "colorTurquoise": "Turquesa",
+  "colorBlue": "Azul",
+  "colorPurple": "Violeta",
+  "colorPink": "Rosa",
+  "colorWhite": "Blanco",
   "categoryFormBudget": "Presupuesto mensual",
   "categoryFormEmptyName": "Ponle un nombre a la categoría",
   "categoryFormDuplicateName": "Ya tienes una categoría con ese nombre",
@@ -242,9 +306,10 @@
     }
   },
   "categoryByWeek": "Por semana",
-  "categoryWeekLabel": "Sem {number}",
+  "categoryWeekLabel": "{from}–{to}",
   "@categoryWeekLabel": {
-    "placeholders": { "number": { "type": "int" } }
+    "description": "Primer y último día del tramo bajo su barra: 8–14.",
+    "placeholders": { "from": { "type": "int" }, "to": { "type": "int" } }
   },
   "categoryNoExpenses": "Sin gastos de {category} en {month}",
   "@categoryNoExpenses": {

@@ -64,7 +64,7 @@ class MeterBar extends StatelessWidget {
                   backDrawRodData: BackgroundBarChartRodData(
                     show: track,
                     toY: 1,
-                    color: AppColors.neutral900,
+                    color: AppColors.neutral800,
                   ),
                 ),
               ],

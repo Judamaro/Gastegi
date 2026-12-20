@@ -3,6 +3,7 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:gastegi/app/theme/app_colors.dart';
 import 'package:gastegi/app/theme/app_spacing.dart';
 import 'package:gastegi/app/theme/app_typography.dart';
+import 'package:gastegi/core/widgets/tap_target.dart';
 
 /// Chip-botón en forma de píldora, réplica de chipSt() del diseño:
 /// activo = tinte del color al 18 % + borde y texto en el color; inactivo =
@@ -28,12 +29,16 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accentText = color ?? AppColors.accent300;
+    // El color de una categoría llega a 3:1, que basta para el icono y el borde
+    // pero no para leer su nombre.
+    final labelColor = color == null ? AppColors.accent300 : AppColors.text;
     final borderColor = color ?? AppColors.accent;
-    return InkWell(
+    return TapTarget(
       onTap: onTap,
+      selected: active,
       borderRadius: BorderRadius.circular(AppRadius.pill),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 5.r),
+        padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 8.r),
         decoration: BoxDecoration(
           color: active
               ? borderColor.withValues(alpha: 0.18)
@@ -56,7 +61,7 @@ class AppChip extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: AppFontSize.label,
-                color: active ? accentText : AppColors.neutral400,
+                color: active ? labelColor : AppColors.neutral400,
               ),
             ),
           ],

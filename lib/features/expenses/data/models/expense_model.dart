@@ -14,6 +14,7 @@ class ExpenseModel extends Expense {
     required super.accountId,
     required super.accountName,
     required super.val,
+    required super.createdAt,
   });
 
   factory ExpenseModel.fromRow(Map<String, Object?> r) => ExpenseModel(
@@ -25,5 +26,6 @@ class ExpenseModel extends Expense {
     accountId: r['account_id'] as String?,
     accountName: r['account_name'] as String?,
     val: (r['amount'] as num).toDouble(),
+    createdAt: r['created_at'] as int,
   );
 }

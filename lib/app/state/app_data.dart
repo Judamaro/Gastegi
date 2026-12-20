@@ -22,9 +22,13 @@ class AppData {
   AppData({
     required this.categories,
     required this.accounts,
+    required this.archivedAccounts,
     required this.window,
     required this.monthlySums,
+    required this.prevTotal,
     required this.expenseCount,
+    required this.firstExpenseDate,
+    required this.lastAccountId,
     required this.today,
     required this.monthAnchor,
   });
@@ -33,9 +37,13 @@ class AppData {
   AppData.empty(DateTime now)
     : categories = const [],
       accounts = const [],
+      archivedAccounts = const [],
       window = const [],
       monthlySums = const {},
+      prevTotal = 0,
       expenseCount = 0,
+      firstExpenseDate = null,
+      lastAccountId = null,
       today = dateOnly(now),
       monthAnchor = monthStart(now);
 
@@ -47,7 +55,11 @@ class AppData {
   static const int windowPadDays = 14;
 
   final List<Category> categories;
+
+  /// Las cuentas en uso. Las archivadas van aparte, en [archivedAccounts]: no
+  /// suman en [patrimonio] ni se pueden elegir en ningún formulario.
   final List<Account> accounts;
+  final List<Account> archivedAccounts;
 
   /// Gastos del mes en curso más [windowPadDays] días previos. El historial
   /// necesita la ventana entera: sus rangos por días alcanzan el mes anterior
@@ -58,11 +70,25 @@ class AppData {
   ///
   /// Desglosado y no en total porque las barras de Inicio se componen con el
   /// color de cada categoría. El total de un mes es la suma de su mapa, y de
-  /// ahí salen [monthTotals] y [prevTotal].
+  /// ahí sale [monthTotals].
   final Map<String, Map<String, double>> monthlySums;
+
+  /// Lo gastado el mes anterior hasta [prevThrough], para la comparación de
+  /// Inicio.
+  ///
+  /// No el mes entero: a día 12, doce días contra treinta y uno salen siempre a
+  /// la baja, y la app felicitaba a quien iba gastando de más.
+  final double prevTotal;
 
   /// Gastos registrados en total, en cualquier fecha.
   final int expenseCount;
+
+  /// El día del gasto más antiguo: hasta ahí se puede retroceder en Historial.
+  final DateTime? firstExpenseDate;
+
+  /// La cuenta del último gasto registrado, si sigue en [accounts]. Es la que
+  /// propone «Nuevo gasto».
+  final String? lastAccountId;
 
   final DateTime today;
 
@@ -81,6 +107,9 @@ class AppData {
 
   /// Primer día del mes anterior.
   DateTime get prevMonthAnchor => addMonths(monthAnchor, -1);
+
+  /// Último día del mes anterior que entra en [prevTotal].
+  DateTime get prevThrough => sameDayPrevMonth(today);
 
   // ── Totales del mes ────────────────────────────────────────────────────
 
@@ -124,6 +153,17 @@ class AppData {
     return totals;
   }();
 
+  /// El día del mes en que más se ha gastado y cuánto.
+  (DateTime, double) get topDay {
+    var day = 0;
+    var top = 0.0;
+    for (var i = 0; i < daysInCurrentMonth; i++) {
+      final amount = dailyCatTotals.values.fold(0.0, (a, d) => a + d[i]);
+      if (amount > top) (day, top) = (i, amount);
+    }
+    return (DateTime(monthAnchor.year, monthAnchor.month, day + 1), top);
+  }
+
   /// Barras de los últimos 6 meses, desglosadas por categoría; el mes en curso
   /// usa el desglose en vivo.
   ///
@@ -144,13 +184,10 @@ class AppData {
     for (final (m, cats) in monthCatTotals) (m, _sum(cats)),
   ];
 
-  /// Total del mes anterior, para la comparación del inicio.
-  double get prevTotal => _sum(monthlySums[monthKey(prevMonthAnchor)]);
-
   static double _sum(Map<String, double>? amounts) =>
       amounts == null ? 0 : amounts.values.fold(0.0, (a, v) => a + v);
 
-  /// Variación respecto del mes anterior, en tanto por uno y **con signo**.
+  /// Variación respecto de los mismos días del mes anterior, en tanto por uno y **con signo**.
   ///
   /// Un número y no una etiqueta: escribir aquí `+12,5%` es texto para el
   /// usuario fuera de `lib/l10n/`, y además con la coma española clavada. Lo
@@ -192,6 +229,21 @@ class AppData {
   // ── Presupuestos ───────────────────────────────────────────────────────
 
   late final double totalBudget = categories.fold(0, (a, c) => a + c.budget);
+
+  /// Lo gastado en las categorías que tienen presupuesto.
+  ///
+  /// No [total]: lo que se gasta donde no hay presupuesto no consume ninguno, y
+  /// contarlo daría por agotado el de las demás.
+  late final double budgetedSpent = budgetRows
+      .where((r) => r.category.budget > 0)
+      .fold(0, (a, r) => a + r.spent);
+
+  double get budgetedRatio => totalBudget > 0 ? budgetedSpent / totalBudget : 0;
+
+  /// Los presupuestos que avisan, del más gastado al menos.
+  late final List<BudgetRow> budgetAlerts =
+      budgetRows.where((r) => r.alert).toList()
+        ..sort((a, b) => b.ratio.compareTo(a.ratio));
 
   late final List<BudgetRow> budgetRows = [
     for (final c in categories)
