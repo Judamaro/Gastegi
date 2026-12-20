@@ -82,13 +82,13 @@
   "homeByCategory": "Por categoría",
   "homeDailyTrend": "Tendencia diaria",
   "homeLastSixMonths": "Últimos 6 meses",
-  "homeMonthComparison": "{month} {amount} · {prevMonth} {prevAmount}",
-  "@homeMonthComparison": {
+  "homePrevPeriod": "{day, plural, =1{El 1 de {month}} other{Del 1 al {day} de {month}}}: {amount}",
+  "@homePrevPeriod": {
+    "description": "Lo gastado en los mismos días del mes anterior: Del 1 al 12 de julio: 537,00 €.",
     "placeholders": {
+      "day": { "type": "int" },
       "month": { "type": "String" },
-      "amount": { "type": "String" },
-      "prevMonth": { "type": "String" },
-      "prevAmount": { "type": "String" }
+      "amount": { "type": "String" }
     }
   },
   "homeDeltaVsPrevMonth": "{delta} vs {prevMonth}",
@@ -116,6 +116,11 @@
   "historyRangeLast7": "Últimos 7 días",
   "historyEmptyEver": "Todavía no hay gastos registrados",
   "historyEmptyForFilters": "Ningún gasto coincide con estos filtros.",
+  "historyEmptyMonth": "Sin gastos en {month}.",
+  "@historyEmptyMonth": {
+    "description": "Un mes ya cerrado: en él no cabe decir «aún».",
+    "placeholders": { "month": { "type": "String" } }
+  },
   "historyClearFilters": "Quitar filtros",
   "historyExpenseSubtitle": "{category} · {account}",
   "@historyExpenseSubtitle": {
@@ -195,7 +200,7 @@
   "transferTitle": "Nueva transferencia",
   "transferFrom": "Desde",
   "transferTo": "Hacia",
-  "transferAmount": "Monto",
+  "transferAmount": "Importe",
   "transferSubmit": "Transferir",
 
   "budgetsTitle": "Presupuestos",
@@ -274,9 +279,10 @@
     }
   },
   "categoryByWeek": "Por semana",
-  "categoryWeekLabel": "Sem {number}",
+  "categoryWeekLabel": "{from}–{to}",
   "@categoryWeekLabel": {
-    "placeholders": { "number": { "type": "int" } }
+    "description": "Primer y último día del tramo bajo su barra: 8–14.",
+    "placeholders": { "from": { "type": "int" }, "to": { "type": "int" } }
   },
   "categoryNoExpenses": "Sin gastos de {category} en {month}",
   "@categoryNoExpenses": {

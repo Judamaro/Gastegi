@@ -25,6 +25,7 @@ class AppData {
     required this.archivedAccounts,
     required this.window,
     required this.monthlySums,
+    required this.prevTotal,
     required this.expenseCount,
     required this.firstExpenseDate,
     required this.today,
@@ -38,6 +39,7 @@ class AppData {
       archivedAccounts = const [],
       window = const [],
       monthlySums = const {},
+      prevTotal = 0,
       expenseCount = 0,
       firstExpenseDate = null,
       today = dateOnly(now),
@@ -66,8 +68,15 @@ class AppData {
   ///
   /// Desglosado y no en total porque las barras de Inicio se componen con el
   /// color de cada categoría. El total de un mes es la suma de su mapa, y de
-  /// ahí salen [monthTotals] y [prevTotal].
+  /// ahí sale [monthTotals].
   final Map<String, Map<String, double>> monthlySums;
+
+  /// Lo gastado el mes anterior hasta [prevThrough], para la comparación de
+  /// Inicio.
+  ///
+  /// No el mes entero: a día 12, doce días contra treinta y uno salen siempre a
+  /// la baja, y la app felicitaba a quien iba gastando de más.
+  final double prevTotal;
 
   /// Gastos registrados en total, en cualquier fecha.
   final int expenseCount;
@@ -92,6 +101,9 @@ class AppData {
 
   /// Primer día del mes anterior.
   DateTime get prevMonthAnchor => addMonths(monthAnchor, -1);
+
+  /// Último día del mes anterior que entra en [prevTotal].
+  DateTime get prevThrough => sameDayPrevMonth(today);
 
   // ── Totales del mes ────────────────────────────────────────────────────
 
@@ -155,13 +167,10 @@ class AppData {
     for (final (m, cats) in monthCatTotals) (m, _sum(cats)),
   ];
 
-  /// Total del mes anterior, para la comparación del inicio.
-  double get prevTotal => _sum(monthlySums[monthKey(prevMonthAnchor)]);
-
   static double _sum(Map<String, double>? amounts) =>
       amounts == null ? 0 : amounts.values.fold(0.0, (a, v) => a + v);
 
-  /// Variación respecto del mes anterior, en tanto por uno y **con signo**.
+  /// Variación respecto de los mismos días del mes anterior, en tanto por uno y **con signo**.
   ///
   /// Un número y no una etiqueta: escribir aquí `+12,5%` es texto para el
   /// usuario fuera de `lib/l10n/`, y además con la coma española clavada. Lo

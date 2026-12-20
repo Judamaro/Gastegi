@@ -251,7 +251,7 @@ providers: devuelven datos, no etiquetas.
 
 - `historyGroupsProvider` devuelve `DateTime`, no `"Hoy"`.
 - `AppData.monthTotals` devuelve el mes, no `"Ago"`.
-- `categoryWeeksProvider` devuelve importes, no `"Sem 1"`.
+- `categoryWeeksProvider` devuelve importes, no `"1–7"`.
 
 > Por qué: si la etiqueta se escribe en la lógica, traducirla obliga a tocar la
 > lógica. Ya pasó con `'Todas'`, que hacía de etiqueta **y** de valor de control

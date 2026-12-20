@@ -24,7 +24,7 @@ no server: your data lives in a local SQLite database.
 
 #### Home
 
-- Total spent this month, compared with the previous month.
+- Total spent this month, compared with the same days of the previous month.
 - Budgets close to their limit or over it, if there are any. Tap one to open its category.
 - Donut chart of spending by category. Tap a slice or a legend row to open that category.
 - Daily spending trend for the current month, stacked by category.

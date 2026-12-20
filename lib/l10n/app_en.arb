@@ -49,7 +49,7 @@
   "homeByCategory": "By category",
   "homeDailyTrend": "Daily trend",
   "homeLastSixMonths": "Last 6 months",
-  "homeMonthComparison": "{month} {amount} · {prevMonth} {prevAmount}",
+  "homePrevPeriod": "{day, plural, =1{{month} 1} other{{month} 1–{day}}}: {amount}",
   "homeDeltaVsPrevMonth": "{delta} vs {prevMonth}",
   "homeAxisDay": "{month} {day}",
 
@@ -62,6 +62,7 @@
   "historyRangeLast7": "Last 7 days",
   "historyEmptyEver": "No expenses recorded yet",
   "historyEmptyForFilters": "No expenses match these filters.",
+  "historyEmptyMonth": "No expenses in {month}.",
   "historyClearFilters": "Clear filters",
   "historyExpenseSubtitle": "{category} · {account}",
 
@@ -157,7 +158,7 @@
   "categoryShareOfTotal": "in {month} · {percent}% of the total",
   "categoryBudgetLine": "Budget: {spent} of {budget}",
   "categoryByWeek": "By week",
-  "categoryWeekLabel": "Week {number}",
+  "categoryWeekLabel": "{from}–{to}",
   "categoryNoExpenses": "No {category} expenses in {month}",
   "categoryExpenseSubtitle": "{date} · {account}"
 }

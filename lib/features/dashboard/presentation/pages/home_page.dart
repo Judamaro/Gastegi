@@ -48,9 +48,9 @@ class HomePage extends ConsumerWidget {
     // El más pasado primero.
     final alerts = state.budgetRows.where((r) => r.alert).toList()
       ..sort((a, b) => b.ratio.compareTo(a.ratio));
-    final monthAbbr = dates.monthAbbr(state.monthAnchor).toLowerCase();
-    final monthName = dates.monthName(state.monthAnchor);
-    final prevMonthName = dates.monthName(state.prevMonthAnchor);
+    final monthAbbr = dates.monthAbbrInline(state.monthAnchor);
+    final monthName = dates.monthInline(state.monthAnchor);
+    final prevMonthName = dates.monthInline(state.prevMonthAnchor);
 
     final summary = <Widget>[
       Column(
@@ -119,9 +119,8 @@ class HomePage extends ConsumerWidget {
                   runSpacing: 2.r,
                   children: [
                     Text(
-                      l10n.homeMonthComparison(
-                        monthName,
-                        money.format(total),
+                      l10n.homePrevPeriod(
+                        state.prevThrough.day,
                         prevMonthName,
                         money.format(state.prevTotal),
                       ),
@@ -133,7 +132,7 @@ class HomePage extends ConsumerWidget {
                     Text(
                       l10n.homeDeltaVsPrevMonth(
                         money.signedPercent(state.deltaFraction),
-                        prevMonthName.toLowerCase(),
+                        prevMonthName,
                       ),
                       style: TextStyle(
                         fontSize: AppFontSize.caption,
@@ -156,7 +155,7 @@ class HomePage extends ConsumerWidget {
             Text(
               state.hasNoExpensesAtAll
                   ? l10n.homeNeverAnyExpense
-                  : l10n.homeNoExpensesInMonth(monthName.toLowerCase()),
+                  : l10n.homeNoExpensesInMonth(monthName),
               style: TextStyle(
                 fontSize: AppFontSize.bodySm,
                 color: AppColors.neutral500,

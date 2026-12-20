@@ -63,7 +63,7 @@ class CategoryDetailPage extends ConsumerWidget {
     final l10n = context.l10n;
     final dates = context.dates;
     final money = context.money;
-    final monthName = dates.monthName(state.monthAnchor);
+    final monthName = dates.monthInline(state.monthAnchor);
 
     return SingleChildScrollView(
       padding: AppSpacing.page,
@@ -114,7 +114,7 @@ class CategoryDetailPage extends ConsumerWidget {
                   Flexible(
                     child: Text(
                       l10n.categoryShareOfTotal(
-                        monthName.toLowerCase(),
+                        monthName,
                         percentOf(catTotal, state.total),
                       ),
                       maxLines: 2,
@@ -166,9 +166,10 @@ class CategoryDetailPage extends ConsumerWidget {
               Kicker(l10n.categoryByWeek),
               _WeekBars(
                 bars: [
-                  for (final (i, value)
-                      in ref.watch(categoryWeeksProvider(categoryId)).indexed)
-                    (l10n.categoryWeekLabel(i + 1), value),
+                  for (final (from, to, value) in ref.watch(
+                    categoryWeeksProvider(categoryId),
+                  ))
+                    (l10n.categoryWeekLabel(from, to), value),
                 ],
                 color: cat.color,
               ),
@@ -178,10 +179,7 @@ class CategoryDetailPage extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.symmetric(vertical: 16.r),
               child: Text(
-                l10n.categoryNoExpenses(
-                  cat.name.toLowerCase(),
-                  monthName.toLowerCase(),
-                ),
+                l10n.categoryNoExpenses(cat.name.toLowerCase(), monthName),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: AppFontSize.bodySm,

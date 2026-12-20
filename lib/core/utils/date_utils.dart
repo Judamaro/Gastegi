@@ -31,6 +31,21 @@ DateTime addMonths(DateTime m, int n) => DateTime(m.year, m.month + n);
 /// Días que tiene el mes de [m]: el día 0 del mes siguiente es el último de este.
 int daysInMonth(DateTime m) => DateTime(m.year, m.month + 1, 0).day;
 
+/// Hasta qué día del mes anterior hay que contar para compararlo con lo que va
+/// del mes de [today].
+///
+/// El mismo día, o el último si aquel mes es más corto. Y en el último del mes,
+/// el último del otro: ya son dos meses completos, aunque uno tenga 28 días y
+/// el otro 31.
+DateTime sameDayPrevMonth(DateTime today) {
+  final previous = addMonths(monthStart(today), -1);
+  final last = daysInMonth(previous);
+  final day = today.day == daysInMonth(today) || today.day > last
+      ? last
+      : today.day;
+  return DateTime(previous.year, previous.month, day);
+}
+
 /// Fecha [days] días antes de [d], a medianoche.
 DateTime daysBefore(DateTime d, int days) =>
     DateTime(d.year, d.month, d.day - days);

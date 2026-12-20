@@ -8,6 +8,9 @@ abstract interface class ExpenseRepository {
   /// Los gastos del mes de [month], en el mismo orden que [since].
   Future<List<Expense>> inMonth(DateTime month);
 
+  /// Suma de lo gastado entre los dos días, ambos incluidos.
+  Future<double> totalBetween(DateTime from, DateTime to);
+
   /// El día del gasto más antiguo, o `null` si no hay ninguno.
   Future<DateTime?> firstDate();
 

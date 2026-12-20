@@ -11,6 +11,15 @@ void main() {
     expect(monthKey(DateTime(2026, 8, 12)), '2026-08');
   });
 
+  test('sameDayPrevMonth compara tramos equivalentes', () {
+    expect(sameDayPrevMonth(DateTime(2026, 8, 12)), DateTime(2026, 7, 12));
+    expect(sameDayPrevMonth(DateTime(2026, 1, 5)), DateTime(2025, 12, 5));
+    // El 30 de marzo no existe en febrero.
+    expect(sameDayPrevMonth(DateTime(2026, 3, 30)), DateTime(2026, 2, 28));
+    // Fin de mes contra fin de mes, aunque el otro sea más largo.
+    expect(sameDayPrevMonth(DateTime(2026, 2, 28)), DateTime(2026, 1, 31));
+  });
+
   test('daysInMonth acierta en meses cortos y en febrero bisiesto', () {
     expect(daysInMonth(DateTime(2026, 2)), 28);
     expect(daysInMonth(DateTime(2024, 2)), 29);

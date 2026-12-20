@@ -39,16 +39,23 @@ final categoryTotalProvider = Provider.family<double, String>(
 /// El último llega hasta el final real del mes, sea 28, 29, 30 o 31: con un
 /// corte fijo en el 28, los gastos de fin de mes desaparecerían del gráfico.
 ///
-/// Devuelve importes y no etiquetas: "Sem 1" es texto de pantalla.
-final categoryWeeksProvider = Provider.family<List<double>, String>((ref, id) {
-  final last = ref.watch(appDataProvider).daysInCurrentMonth;
-  final items = ref.watch(categoryExpensesProvider(id));
-  final ranges = [(1, 7), (8, 14), (15, 21), (22, last)];
+/// Cada tramo, como (primer día, último día, importe). Días y no etiquetas:
+/// "1–7" es texto de pantalla.
+final categoryWeeksProvider = Provider.family<List<(int, int, double)>, String>(
+  (ref, id) {
+    final last = ref.watch(appDataProvider).daysInCurrentMonth;
+    final items = ref.watch(categoryExpensesProvider(id));
+    final ranges = [(1, 7), (8, 14), (15, 21), (22, last)];
 
-  return [
-    for (final (from, to) in ranges)
-      items
-          .where((e) => e.day >= from && e.day <= to)
-          .fold(0.0, (s, e) => s + e.val),
-  ];
-});
+    return [
+      for (final (from, to) in ranges)
+        (
+          from,
+          to,
+          items
+              .where((e) => e.day >= from && e.day <= to)
+              .fold(0.0, (s, e) => s + e.val),
+        ),
+    ];
+  },
+);

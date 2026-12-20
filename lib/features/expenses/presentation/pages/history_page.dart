@@ -159,9 +159,9 @@ class HistoryPage extends ConsumerWidget {
                         ? l10n.historyEmptyEver
                         : filter.isActive
                         ? l10n.historyEmptyForFilters
-                        : l10n.homeNoExpensesInMonth(
-                            dates.monthName(month).toLowerCase(),
-                          ),
+                        : filter.month != null
+                        ? l10n.historyEmptyMonth(dates.monthInline(month))
+                        : l10n.homeNoExpensesInMonth(dates.monthInline(month)),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: AppFontSize.bodySm,

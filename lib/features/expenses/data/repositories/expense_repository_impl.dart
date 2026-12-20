@@ -43,6 +43,18 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
   }
 
   @override
+  Future<double> totalBetween(DateTime from, DateTime to) async {
+    final rows = await _db.rawQuery(
+      '''
+      SELECT SUM(amount) AS total FROM expenses
+      WHERE spent_on BETWEEN ? AND ? AND deleted_at IS NULL
+      ''',
+      [dayKey(from), dayKey(to)],
+    );
+    return (rows.single['total'] as num?)?.toDouble() ?? 0;
+  }
+
+  @override
   Future<DateTime?> firstDate() async {
     final rows = await _db.rawQuery(
       'SELECT MIN(spent_on) AS first FROM expenses WHERE deleted_at IS NULL',

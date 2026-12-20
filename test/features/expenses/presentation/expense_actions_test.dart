@@ -286,7 +286,7 @@ void main() {
     await tester.tap(atras);
     await tester.pumpAndSettle();
     expect(find.text('Julio 2026'), findsOneWidget);
-    expect(find.text('Aún no has registrado gastos en julio.'), findsOneWidget);
+    expect(find.text('Sin gastos en julio.'), findsOneWidget);
     expect(find.text('Últimos 7 días'), findsNothing);
 
     await tester.tap(atras);

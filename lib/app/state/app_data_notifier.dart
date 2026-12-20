@@ -51,6 +51,10 @@ class AppDataNotifier extends Notifier<AppData> {
       monthlySums: await expenseRepo.monthlyTotalsByCategory(
         from: addMonths(monthAnchor, -AppData.monthsBack),
       ),
+      prevTotal: await expenseRepo.totalBetween(
+        addMonths(monthAnchor, -1),
+        sameDayPrevMonth(today),
+      ),
       expenseCount: await expenseRepo.count(),
       firstExpenseDate: await expenseRepo.firstDate(),
       today: today,
